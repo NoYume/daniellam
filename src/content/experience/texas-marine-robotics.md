@@ -6,7 +6,7 @@ dates: Jan 2026 - now
 place: Austin
 summary: Leading the team's buoy detection for RoboBoat 2027.
 bullets:
-  - Deploying the camera vision model on the boat's NVIDIA Jetson Nano
-  - Generating labeled buoy data without on-water trials by rendering full course scenes in NVIDIA Isaac Sim
+  - Training a YOLO buoy detector for the boat's NVIDIA Jetson Orin Nano, scoring 0.96 mAP50 on a held-out capture session
+  - Auditing 22,693 buoy images from 3 teams by perceptual hash, finding 4,993 near-copies and 2,282 split leaks
 art: boat
 ---

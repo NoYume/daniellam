@@ -36,11 +36,13 @@ test('entries are in order, without empty parts', async ({ page }) => {
   await expect(page.locator('#research .rs-title')).toHaveText([
     'OopsieVerse: A Safety Benchmark with Damage-Aware Simulation for Robot Manipulation',
     'A real-time damage HUD for safer demonstrations',
-    'Synthetic buoy data for RoboBoat 2027',
+    'Buoy detection for RoboBoat 2027',
   ]);
-  // The RoboBoat entry has no authors, part or links, so none of those render.
+  // The RoboBoat entry has no authors or part, so neither renders; its one link is the team's site.
   const last = page.locator('#research .rs-entry').last();
-  await expect(last.locator('.rs-authors, .rs-role, .rs-links')).toHaveCount(0);
+  await expect(last.locator('.rs-authors, .rs-role')).toHaveCount(0);
+  await expect(last.locator('.rs-links a')).toHaveText(['Website ↗']);
+  await expect(last.locator('.rs-links a')).toHaveAttribute('href', 'https://texasmarinerobotics.com/');
 });
 
 test('pinned panel follows the entry in the middle', async ({ page, isMobile }) => {

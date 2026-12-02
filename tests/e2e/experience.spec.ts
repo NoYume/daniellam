@@ -23,6 +23,7 @@ test('meta line and bullets', async ({ page }) => {
   await expect(tmr.locator('.ex-meta span')).toHaveText(['Lead Simulation Engineer', 'Jan 2026 - now', 'Austin']);
   await expect(tmr.locator('.ex-desc')).toHaveText("Leading the team's buoy detection for RoboBoat 2027.");
   await expect(tmr.locator('.ex-list li')).toHaveCount(2);
+  await expect(tmr.locator('.ex-list')).not.toContainText('Isaac Sim');
 });
 
 test('drawing follows the entry in the middle', async ({ page, isMobile }) => {
