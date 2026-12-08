@@ -23,17 +23,12 @@ test('fails clearly when the CSS has no truetype source', () => {
   expect(() => parseTtfUrl("url('//cdn.fontshare.com/wf/a.woff2') format('woff2')")).toThrow(/truetype/);
 });
 
-test('the link preview uses the first night photo, in hero.yaml order', () => {
-  const photos = [
-    { set: 'day', png: 'src/generated/hero/hero-d.png' },
-    { set: 'night', png: 'src/generated/hero/hero-x.png' },
-    { set: 'night', png: 'src/generated/hero/hero-y.png' },
-  ] as const;
-  expect(ogPhoto([...photos])).toBe('src/generated/hero/hero-x.png');
+test('the link preview uses the first photo in hero.yaml', () => {
+  expect(ogPhoto([{ png: 'src/generated/hero/hero-x.png' }, { png: 'src/generated/hero/hero-y.png' }])).toBe('src/generated/hero/hero-x.png');
 });
 
-test('with no night photo the build stops, saying why', () => {
-  expect(() => ogPhoto([{ set: 'day', png: 'src/generated/hero/hero-d.png' }])).toThrow(/night photo/);
+test('with no hero photo the build stops, saying why', () => {
+  expect(() => ogPhoto([])).toThrow(/no photo/);
 });
 
 test('touch icon is a 180×180 PNG on the dark page color', async () => {

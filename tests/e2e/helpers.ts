@@ -10,7 +10,7 @@ export function collectErrors(page: Page): string[] {
   return errors;
 }
 
-/** Pins Math.random to 0, so the hero picks the first photo of each set (see fixtures.ts). */
+/** Pins Math.random to 0, so the hero picks the first photo (see fixtures.ts). */
 export async function pinRandom(page: Page): Promise<void> {
   await page.addInitScript(() => {
     Math.random = () => 0;

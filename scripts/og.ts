@@ -32,11 +32,11 @@ export async function fetchZodiak(cacheFile = 'src/generated/fonts/zodiak-400.tt
   return data;
 }
 
-/** The baked photo behind the name: the first night photo, in hero.yaml's order. */
-export function ogPhoto(photos: Pick<BakedHero, 'set' | 'png'>[]): string {
-  const night = photos.find((p) => p.set === 'night');
-  if (!night) throw new Error('og: hero.yaml has no night photo for the link preview; add one with set: night');
-  return night.png;
+/** The baked photo behind the name: the first photo in hero.yaml. */
+export function ogPhoto(photos: Pick<BakedHero, 'png'>[]): string {
+  const first = photos[0];
+  if (!first) throw new Error('og: hero.yaml has no photo for the link preview');
+  return first.png;
 }
 
 export async function makeOgImage(opts: { photo: string; name: string; line: string; zodiak: ArrayBuffer }): Promise<Buffer> {

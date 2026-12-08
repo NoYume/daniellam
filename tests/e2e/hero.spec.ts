@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIRST_DAY, FIRST_NIGHT } from './fixtures';
+import { FIRST_PHOTO, FOCUS_PHOTO } from './fixtures';
 import { collectErrors, pinRandom, translateY } from './helpers';
 
 const photo = '.hero-media .hero-photo img';
@@ -8,64 +8,48 @@ test.beforeEach(async ({ page }) => {
   await pinRandom(page);
 });
 
-test.describe('in dark mode', () => {
-  test.use({ colorScheme: 'dark' });
+test.describe('the hero photo', () => {
 
-  test('dark mode shows the first night photo with its credit and haze', async ({ page }) => {
+  test('the hero shows the first photo with its credit and haze', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator(photo)).toHaveAttribute('data-photo', FIRST_NIGHT.id);
-    await expect(page.locator(photo)).toHaveAttribute('alt', FIRST_NIGHT.alt);
-    await expect(page.locator('#credit')).toHaveText(FIRST_NIGHT.credit);
-    await expect(page.locator('.hero')).toHaveAttribute('data-haze', FIRST_NIGHT.haze);
+    await expect(page.locator(photo)).toHaveAttribute('data-photo', FIRST_PHOTO.id);
+    await expect(page.locator(photo)).toHaveAttribute('alt', FIRST_PHOTO.alt);
+    await expect(page.locator('#credit')).toHaveText(FIRST_PHOTO.credit);
+    await expect(page.locator('.hero')).toHaveAttribute('data-haze', FIRST_PHOTO.haze);
     await expect(page.locator(photo)).toHaveCSS('opacity', '1');
+  });
+
+  test('a photo with focusX is centered on its subject, and the others on their middle', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator(photo)).toHaveCSS('object-position', '50% 50%');
+    const { index, count, id, focusX } = FOCUS_PHOTO;
+    await page.addInitScript((r) => { Math.random = () => r; }, (index + 0.5) / count);
+    await page.goto('/');
+    await expect(page.locator(photo)).toHaveAttribute('data-photo', id);
+    await expect(page.locator(photo)).toHaveCSS('object-position', `${focusX}% 50%`);
   });
 
   test('only one hero photo downloads, at one size', async ({ page }) => {
     const ids = new Set<string>();
     const files = new Set<string>();
     page.on('request', (request) => {
-      const match = /\/_astro\/hero-([a-z0-9]+)\./.exec(request.url());
+      const match = /\/_astro\/hero-([a-z0-9]+(?:-[a-z0-9]+)*)\./.exec(request.url());
       if (!match) return;
       ids.add(match[1]);
       files.add(request.url());
     });
     await page.goto('/');
     await page.waitForLoadState('networkidle');
-    expect([...ids]).toEqual([FIRST_NIGHT.id]);
+    expect([...ids]).toEqual([FIRST_PHOTO.id]);
     // The preload must pick the same file as the picture, or phones download two sizes.
     expect([...files]).toHaveLength(1);
-  });
-
-  test('toggle crossfades to the other set', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator(photo)).toHaveAttribute('data-set', 'night');
-    await page.locator('.theme-btn').click();
-    await expect(page.locator(`${photo}[data-set="day"]`)).toHaveCSS('opacity', '1', { timeout: 3000 });
-    await expect(page.locator('#credit')).toHaveText(FIRST_DAY.credit);
-    await expect(page.locator('.hero')).toHaveAttribute('data-haze', FIRST_DAY.haze);
-    // The old photo is removed once the new one has faded in.
-    await expect(page.locator(photo)).toHaveCount(1);
-  });
-
-  test("rapid toggles end on the final mode's photo", async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator(photo)).toHaveAttribute('data-set', 'night');
-    const button = page.locator('.theme-btn');
-    await button.click();
-    await button.click();
-    await button.click();
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
-    await expect(page.locator(photo)).toHaveCount(1, { timeout: 5000 });
-    await expect(page.locator(photo)).toHaveAttribute('data-set', 'day');
-    await expect(page.locator('#credit')).toHaveText(FIRST_DAY.credit);
   });
 
   test('no console errors', async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto('/');
     await expect(page.locator(photo)).toHaveCSS('opacity', '1');
-    await page.locator('.theme-btn').click();
-    await expect(page.locator(`${photo}[data-set="day"]`)).toHaveCSS('opacity', '1', { timeout: 3000 });
+    await page.waitForLoadState('networkidle');
     expect(errors).toEqual([]);
   });
 
@@ -74,7 +58,7 @@ test.describe('in dark mode', () => {
     await page.route(/\/_astro\/hero-/, (route) => route.abort());
     await page.goto('/');
     // The photo was chosen and requested, and never arrived.
-    await expect(page.locator(photo)).toHaveAttribute('data-photo', FIRST_NIGHT.id);
+    await expect(page.locator(photo)).toHaveAttribute('data-photo', FIRST_PHOTO.id);
     await page.waitForLoadState('load');
     expect(await page.locator(photo).evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(0);
     await expect(page.locator('h1')).toHaveText('Daniel Lam');
@@ -85,14 +69,13 @@ test.describe('in dark mode', () => {
   });
 });
 
-test.describe('in light mode', () => {
+test.describe('with a light system setting', () => {
   test.use({ colorScheme: 'light' });
 
-  test('light mode shows the first day photo', async ({ page }) => {
+  test('a light system setting gets the same photos', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator(photo)).toHaveAttribute('data-photo', FIRST_DAY.id);
-    await expect(page.locator('#credit')).toHaveText(FIRST_DAY.credit);
-    await expect(page.locator('.hero')).toHaveAttribute('data-haze', FIRST_DAY.haze);
+    await expect(page.locator(photo)).toHaveAttribute('data-photo', FIRST_PHOTO.id);
+    await expect(page.locator('#credit')).toHaveText(FIRST_PHOTO.credit);
   });
 });
 

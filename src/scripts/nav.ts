@@ -1,7 +1,6 @@
 // The fixed bar: solid after the first scroll, the name docked after the
-// hero title, the current section underlined (or the page's own link kept in
-// view), and the theme button.
-import { getMode, setMode, type Mode } from './mode';
+// hero title, and the current section underlined (or the page's own link
+// kept in view).
 
 export function initNav(): void {
   const bar = document.querySelector<HTMLElement>('.bar');
@@ -39,7 +38,9 @@ export function initNav(): void {
 
   // On phones the links scroll sideways: start the row scrolled so the page's own link shows.
   // Through scrollLeft, since scrollIntoView could move the page too. Again once the fonts are
-  // in, as they change the links' widths.
+  // in, as they change the links' widths. Both wait for the first frame: WebKit can run this
+  // module before the stylesheet applies, and measuring then fixes the links' unstyled blue as
+  // the start of their color transition.
   const row = bar.querySelector<HTMLElement>('.bar-links');
   const current = row?.querySelector<HTMLElement>('[aria-current="page"]');
   if (row && current) {
@@ -49,17 +50,10 @@ export function initNav(): void {
       if (c.right > r.right) row.scrollLeft += Math.ceil(c.right - r.right);
       else if (c.left < r.left) row.scrollLeft -= Math.ceil(r.left - c.left);
     };
-    reveal();
-    document.fonts.ready.then(reveal);
+    requestAnimationFrame(() => {
+      reveal();
+      document.fonts.ready.then(reveal);
+    });
   }
 
-  const button = bar.querySelector<HTMLButtonElement>('.theme-btn');
-  if (!button) return;
-  const label = (mode: Mode) => button.setAttribute('aria-label', mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
-  label(getMode());
-  button.addEventListener('click', () => {
-    const next: Mode = getMode() === 'light' ? 'dark' : 'light';
-    setMode(next);
-    label(next);
-  });
 }

@@ -98,7 +98,7 @@ test('bakes a photo at its own width, without metadata', async () => {
   const file = join(dir, 'exif.jpg');
   await synthetic(file, 2000, 1333, true);
   expect((await sharp(file).metadata()).exif).toBeDefined();
-  const { png, baked } = await bakePhoto({ id: 'exif', file, set: 'night', photographer: 't', alt: 't' });
+  const { png, baked } = await bakePhoto({ id: 'exif', file, photographer: 't', alt: 't' });
   const meta = await sharp(png).metadata();
   expect([meta.format, meta.width, meta.height]).toEqual(['png', 2000, 1333]);
   expect(meta.exif).toBeUndefined();
@@ -108,25 +108,25 @@ test('bakes a photo at its own width, without metadata', async () => {
 
 test('bakes a larger photo down to 2560px wide', async () => {
   await synthetic(join(dir, 'wide.jpg'), 3200, 1800);
-  const { png } = await bakePhoto({ id: 'wide', file: join(dir, 'wide.jpg'), set: 'day', photographer: 't', alt: 't' });
+  const { png } = await bakePhoto({ id: 'wide', file: join(dir, 'wide.jpg'), photographer: 't', alt: 't' });
   const meta = await sharp(png).metadata();
   expect([meta.width, meta.height]).toEqual([2560, 1440]);
 }, 60_000);
 
 test('bakes a portrait photo without enlarging it', async () => {
   await synthetic(join(dir, 'portrait.jpg'), 1000, 1600);
-  const { png, baked } = await bakePhoto({ id: 'portrait', file: join(dir, 'portrait.jpg'), set: 'night', photographer: 't', alt: 't' });
+  const { png, baked } = await bakePhoto({ id: 'portrait', file: join(dir, 'portrait.jpg'), photographer: 't', alt: 't' });
   const meta = await sharp(png).metadata();
   expect([meta.width, meta.height]).toEqual([1000, 1600]);
   expect(HAZES).toContain(baked.haze);
 }, 60_000);
 
-// The picks Daniel saw on screen in the prototype (spec 7.2). They check the
-// stand-ins, so each case skips once its photo leaves hero.yaml.
+// The haze each hero photo gets, as baked when it went in (2026-12-08). Each case
+// skips once its photo leaves hero.yaml.
 const listed = new Set((await readHeroEntries()).map((e) => e.id));
 const PARITY: [string, HazeName][] = [
-  ['n1', 'denim'], ['n10', 'denim'], ['n8', 'denim'], ['n12', 'navy'], ['n5', 'dusk'],
-  ['u7', 'silver'], ['p1076', 'silver'], ['u6', 'silver'], ['p1067', 'dusk'], ['p1047', 'dusk'],
+  ['tokyo-minato', 'denim'], ['san-francisco', 'denim'], ['chongqing-bridge', 'denim'],
+  ['istanbul-bosphorus', 'ice'], ['busan-blue-hour', 'ice'],
 ];
 for (const [id, haze] of PARITY) {
   test.skipIf(!listed.has(id))(`${id} gets ${haze} haze`, async () => {
@@ -139,7 +139,7 @@ test('a photo that cannot be read stops the bake, naming it', async () => {
   const root = join(dir, 'broken-root');
   await mkdir(join(root, 'src/content'), { recursive: true });
   await writeFile(join(root, 'broken.jpg'), 'not a jpeg');
-  await writeFile(join(root, 'src/content/hero.yaml'), '- { id: broken, file: broken.jpg, set: day, photographer: t, alt: t }\n');
+  await writeFile(join(root, 'src/content/hero.yaml'), '- { id: broken, file: broken.jpg, photographer: t, alt: t }\n');
   await expect(bakeAll({ root })).rejects.toThrow(/broken/);
 });
 
@@ -148,9 +148,7 @@ test('a second bakeAll skips unchanged photos and re-bakes changed ones', async 
   await mkdir(join(root, 'src/content'), { recursive: true });
   await synthetic(join(root, 'a.jpg'), 320, 180);
   await synthetic(join(root, 'b.jpg'), 320, 180);
-  const yaml = (setB: string) =>
-    `- { id: a, file: a.jpg, set: night, photographer: t, alt: t }\n- { id: b, file: b.jpg, set: ${setB}, photographer: t, alt: t }\n`;
-  await writeFile(join(root, 'src/content/hero.yaml'), yaml('day'));
+  await writeFile(join(root, 'src/content/hero.yaml'), '- { id: a, file: a.jpg, photographer: t, alt: t }\n- { id: b, file: b.jpg, photographer: t, alt: t }\n');
 
   const first = await bakeAll({ root });
   expect([first.baked.length, first.skipped]).toEqual([2, 0]);
@@ -163,11 +161,10 @@ test('a second bakeAll skips unchanged photos and re-bakes changed ones', async 
   const second = await bakeAll({ root });
   expect([second.baked.length, second.skipped]).toEqual([0, 2]);
 
-  // A replaced photo (new mtime) and a photo moved to the other set both bake again.
+  // A replaced photo (new mtime) bakes again; the others are skipped.
   await utimes(join(root, 'a.jpg'), new Date(), new Date(Date.now() + 5000));
-  await writeFile(join(root, 'src/content/hero.yaml'), yaml('night'));
   const third = await bakeAll({ root });
-  expect(third.baked.map((b) => b.id).sort()).toEqual(['a', 'b']);
+  expect([third.baked.map((b) => b.id), third.skipped]).toEqual([['a'], 1]);
 
   const forced = await bakeAll({ root, force: true });
   expect([forced.baked.length, forced.skipped]).toEqual([2, 0]);

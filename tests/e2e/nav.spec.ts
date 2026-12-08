@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { collectErrors } from './helpers';
 import { TRIPS } from './shots-data';
 
 test('bar turns solid after the first scroll', async ({ page }) => {
@@ -62,40 +61,6 @@ test('on phones the shots page starts with its link in view', async ({ page, isM
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
-test.describe('with a dark system setting', () => {
-  test.use({ colorScheme: 'dark' });
-
-  test('theme button switches, labels and remembers', async ({ page }) => {
-    await page.goto('/');
-    const html = page.locator('html');
-    const button = page.locator('.theme-btn');
-    await expect(html).toHaveAttribute('data-mode', 'dark');
-    await expect(button).toHaveAttribute('aria-label', 'Switch to light mode');
-    await button.click();
-    await expect(html).toHaveAttribute('data-mode', 'light');
-    await expect(button).toHaveAttribute('aria-label', 'Switch to dark mode');
-    await page.reload();
-    await expect(html).toHaveAttribute('data-mode', 'light');
-    await expect(button).toHaveAttribute('aria-label', 'Switch to dark mode');
-  });
-
-  test('toggle works when storage is blocked', async ({ page }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(window, 'localStorage', {
-        get() {
-          throw new DOMException('Storage is blocked', 'SecurityError');
-        },
-      });
-    });
-    const errors = collectErrors(page);
-    await page.goto('/');
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
-    await page.locator('.theme-btn').click();
-    await expect(page.locator('html')).toHaveAttribute('data-mode', 'light');
-    expect(errors).toEqual([]);
-  });
-});
-
 test('skip link reaches the content', async ({ page, browserName }) => {
   await page.goto('/');
   const skip = page.locator('.skip');
@@ -136,9 +101,8 @@ test('the name in the bar takes focus once it shows', async ({ page, isMobile })
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the theme button is hidden, since it cannot work', async ({ page }) => {
+  test('the bar shows its six links', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.theme-btn')).toBeHidden();
     await expect(page.locator('.bar-links a')).toHaveCount(6);
   });
 });

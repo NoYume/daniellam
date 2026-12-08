@@ -67,20 +67,9 @@ const fillOf = (page: Page) =>
   page.locator('svg[data-art="pour"] path[style*="--la-bg"]').first().evaluate((el) => getComputedStyle(el).fill);
 const pageBg = (page: Page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
 
-for (const mode of ['dark', 'light'] as const) {
-  test(`fills match the page background in ${mode} mode`, async ({ page }) => {
-    await page.addInitScript((m) => localStorage.setItem('mode', m), mode);
-    await page.goto('/');
-    expect(await fillOf(page)).toBe(await pageBg(page));
-  });
-}
-
-test('fills transition with the page while the mode switches', async ({ page }) => {
+test('fills match the page background', async ({ page }) => {
   await page.goto('/');
-  await page.evaluate(() => document.documentElement.classList.add('mode-switch'));
-  const t = await page.locator('svg[data-art="pour"] path[style*="--la-bg"]').first()
-    .evaluate((el) => [getComputedStyle(el).transitionProperty, getComputedStyle(el).transitionDuration]);
-  expect(t).toEqual(['fill', '0.4s']);
+  expect(await fillOf(page)).toBe(await pageBg(page));
 });
 
 test.describe('under forced colors', () => {
@@ -88,7 +77,6 @@ test.describe('under forced colors', () => {
 
   test('under forced colors, fills match the forced page background', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'forced colors emulation is Chromium only');
-    await page.addInitScript(() => localStorage.setItem('mode', 'dark'));
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/');
     const [fill, bg] = [await fillOf(page), await pageBg(page)];
@@ -98,8 +86,7 @@ test.describe('under forced colors', () => {
 
   test('under forced colors, dots and strokes take the forced text color', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'forced colors emulation is Chromium only');
-    // Dark mode saved: the drawing's own text color is ivory, which would vanish on a light high-contrast page.
-    await page.addInitScript(() => localStorage.setItem('mode', 'dark'));
+    // The drawing's own text color is ivory, which would vanish on a light high-contrast page.
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/');
     const paint = (selector: string, property: string) =>

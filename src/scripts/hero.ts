@@ -1,40 +1,12 @@
-// The hero after the first paint: the photo swap when the mode changes, and
-// the depth parallax on scroll (spec 7.4 and 7.5).
+// The hero after the first paint: its credit and haze, and the depth
+// parallax on scroll (spec 7.5).
 import type { HeroPhoto } from '../lib/hero-data';
-import { onModeChange } from './mode';
 
 declare global {
   interface Window {
     /** Set by the head script in Base.astro: every photo, and the one it picked. */
     __hero?: { photos: HeroPhoto[]; pick: HeroPhoto };
   }
-}
-
-const FADE_MS = 800;
-
-function buildPicture(photo: HeroPhoto): { picture: HTMLPictureElement; img: HTMLImageElement } {
-  const picture = document.createElement('picture');
-  picture.className = 'hero-photo';
-  for (const [type, srcset] of [
-    ['image/avif', photo.avif],
-    ['image/webp', photo.webp],
-  ]) {
-    const source = document.createElement('source');
-    source.type = type;
-    source.sizes = '100vw';
-    source.srcset = srcset;
-    picture.append(source);
-  }
-  const img = document.createElement('img');
-  img.width = photo.width;
-  img.height = photo.height;
-  img.alt = photo.alt;
-  img.decoding = 'async';
-  img.dataset.photo = photo.id;
-  img.dataset.set = photo.set;
-  img.src = photo.src;
-  picture.append(img);
-  return { picture, img };
 }
 
 export function initHero(): void {
@@ -54,36 +26,6 @@ export function initHero(): void {
     document.documentElement.dataset.hero = photo.id;
   };
   describe(data.pick);
-
-  // A mode switch loads a random photo from the other set and crossfades to it
-  // once it has decoded. The ticket makes the last switch win, whichever photo
-  // finishes loading first.
-  let ticket = 0;
-  onModeChange((mode) => {
-    const mine = ++ticket;
-    const set = mode === 'light' ? 'day' : 'night';
-    const list = data.photos.filter((p) => p.set === set);
-    const photo = list[Math.floor(Math.random() * list.length)];
-    if (!photo) return;
-    const { picture, img } = buildPicture(photo);
-    media.append(picture);
-    img.decode().then(
-      () => {
-        if (mine !== ticket) {
-          picture.remove();
-          return;
-        }
-        describe(photo);
-        img.classList.add('on');
-        setTimeout(() => {
-          if (mine !== ticket) return;
-          media.querySelectorAll('.hero-photo').forEach((el) => el !== picture && el.remove());
-        }, FADE_MS + 100);
-      },
-      // A photo that fails to load leaves the current one in place.
-      () => picture.remove(),
-    );
-  });
 
   // Depth parallax: the photo moves at .55× the scroll, the haze at .3× and
   // the title at .18× while it fades. Reduced motion keeps everything still.

@@ -25,16 +25,12 @@ const { title = 'Daniel Lam', description, hero = [], noindex = false } = Astro.
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script is:inline define:vars={{ photos: hero }}>
-      // Before the first paint: the saved mode (or else the system setting),
-      // then a random hero photo from that mode's set, preloaded right away.
+      // Before the first paint: a random hero photo, preloaded right away.
+      // data-mode also tells the CSS that JavaScript ran (see ResearchMedia).
       (function () {
-        var m = null;
-        try { m = localStorage.getItem('mode'); } catch (e) {}
-        if (m !== 'light' && m !== 'dark') m = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         var html = document.documentElement;
-        html.dataset.mode = m;
-        var set = m === 'light' ? 'day' : 'night';
-        var list = photos.filter(function (p) { return p.set === set; });
+        html.dataset.mode = 'dark';
+        var list = photos;
         if (!list.length) return;
         var pick = list[Math.floor(Math.random() * list.length)];
         window.__hero = { photos: photos, pick: pick };

@@ -2,7 +2,7 @@
 // (`grade`, `drawBloom`, `finish` and `matchHaze`). See spec 7.1 and 7.2.
 import type { HazeName } from '../../src/lib/haze';
 
-export type Film = 'bluehour' | 'casual';
+export type Film = 'bluehour';
 
 /** Packed 8-bit RGB pixels, row by row. */
 export interface Raw {
@@ -42,14 +42,6 @@ const FILMS = {
     highlight: [214 / 255, 228 / 255, 248 / 255],
     weights: (L: number) => [(1 - L) ** 2 * 0.45, smoothstep(0.6, 1, L) * 0.25],
     out: (c: number, ch: number) => (ch === 2 ? 0.05 + 0.92 * c : [0.035, 0.04][ch] + 0.9 * c),
-  },
-  // Day photos, light-mode values: navy shadows, milk tea highlights, paper-light lift.
-  casual: {
-    sat: 0.78,
-    shadow: [34 / 255, 51 / 255, 77 / 255],
-    highlight: [143 / 255, 134 / 255, 118 / 255],
-    weights: (L: number) => [(1 - L) ** 2 * 0.32, L * L * 0.22],
-    out: (c: number) => (0.13 + 0.87 * c) * 1.03,
   },
 } as const;
 

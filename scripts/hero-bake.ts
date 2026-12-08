@@ -1,4 +1,4 @@
-// Bakes each hero photo once (spec 7.1): the film grade for its set, the glow
+// Bakes each hero photo once (spec 7.1): the Blue Hour film grade, the glow
 // on its brightest lights, and the haze color that matches it. Grain and edge
 // shading stay in the browser. Run: bun run bake [--force]
 import { existsSync } from 'node:fs';
@@ -12,7 +12,6 @@ import { fogTile, grainTile } from './lib/tiles';
 export interface HeroEntry {
   id: string;
   file: string;
-  set: 'day' | 'night';
   place?: string;
   photographer: string;
   alt: string;
@@ -20,7 +19,6 @@ export interface HeroEntry {
 
 export interface BakedHero {
   id: string;
-  set: 'day' | 'night';
   haze: HazeName;
   /** The haze match's inputs, kept for checking a pick. */
   cool: number;
@@ -59,21 +57,14 @@ export async function bakePhoto(entry: HeroEntry, root = process.cwd()): Promise
     .raw()
     .toBuffer({ resolveWithObject: true });
   const { width, height } = info;
-  const night = entry.set === 'night';
-
-  const graded = grade(raw(data, width, height), night ? 'bluehour' : 'casual');
+  const graded = grade(raw(data, width, height), 'bluehour');
   const { haze, cool, mean } = matchHaze(graded);
 
   // The glow: two blurs of the bright-pixel mask, sized for a 1440px-wide image.
   const { mask } = glowMask(graded);
   const scale = width / 1440;
-  let glow = screen(await blurred(mask, 7 * scale, 0.6), await blurred(mask, 28 * scale, 0.55));
-  let photo = graded;
-  if (night) {
-    photo = blueHourWash(photo);
-    glow = blueHourWash(glow);
-  }
-  const out = screen(photo, glow);
+  const glow = blueHourWash(screen(await blurred(mask, 7 * scale, 0.6), await blurred(mask, 28 * scale, 0.55)));
+  const out = screen(blueHourWash(graded), glow);
 
   const png = await sharp(out.data, { raw: { width, height, channels: 3 } }).png().toBuffer();
   const means = (await sharp(png).stats()).channels.map((c) => Math.round(c.mean));
@@ -81,7 +72,6 @@ export async function bakePhoto(entry: HeroEntry, root = process.cwd()): Promise
     png,
     baked: {
       id: entry.id,
-      set: entry.set,
       haze,
       cool,
       mean,
@@ -98,7 +88,7 @@ interface HeroJson {
   sources: Record<string, number>;
 }
 
-/** Bakes every photo in hero.yaml, skipping ones whose source and set are unchanged since the last bake. */
+/** Bakes every photo in hero.yaml, skipping ones whose source is unchanged since the last bake. */
 export async function bakeAll({ root = process.cwd(), force = false }: { root?: string; force?: boolean } = {}): Promise<{
   baked: BakedHero[];
   skipped: number;
@@ -119,7 +109,7 @@ export async function bakeAll({ root = process.cwd(), force = false }: { root?: 
       const pngPath = join(root, `src/generated/hero/hero-${entry.id}.png`);
       const old = previous.photos.find((p) => p.id === entry.id);
       sources[entry.id] = mtime;
-      if (!force && old && old.set === entry.set && previous.sources[entry.id] === mtime && existsSync(pngPath)) {
+      if (!force && old && previous.sources[entry.id] === mtime && existsSync(pngPath)) {
         photos.push(old);
         skipped++;
         continue;

@@ -49,15 +49,9 @@ test('blue hour grade', () => {
   near(grade(px(128, 128, 128), 'bluehour'), [113, 115, 122]);
 });
 
-test('smart casual grade', () => {
-  near(grade(px(0, 0, 0), 'casual'), [44, 49, 56]);
-  near(grade(px(255, 255, 255), 'casual'), [241, 239, 236]);
-  near(grade(px(200, 120, 60), 'casual'), [188, 140, 105]);
-});
-
 test('grade leaves its input untouched', () => {
   const img = px(200, 120, 60);
-  grade(img, 'casual');
+  grade(img, 'bluehour');
   expect(pixel(img, 0, 0)).toEqual([200, 120, 60]);
 });
 

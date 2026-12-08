@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIRST_NIGHT } from './fixtures';
+import { FIRST_PHOTO } from './fixtures';
 import { collectErrors, pinRandom } from './helpers';
 import { TRIPS } from './shots-data';
 
@@ -64,25 +64,23 @@ test.describe('in dark mode', () => {
   const footer = page.locator('footer');
   await expect(footer).toContainText(`Daniel Lam, ${new Date().getFullYear()}`);
   await expect(footer.locator('svg.pg')).toBeVisible();
-  await expect(footer.locator('#footCredit')).toHaveText(FIRST_NIGHT.footCredit);
+  await expect(footer.locator('#footCredit')).toHaveText(FIRST_PHOTO.footCredit);
   });
 });
 
-for (const scheme of ['light', 'dark'] as const) {
-  test.describe(`in ${scheme} mode`, () => {
-    test.use({ colorScheme: scheme });
+test.describe('with a light system setting', () => {
+  test.use({ colorScheme: 'light' });
 
-    test('404 page', async ({ page }) => {
-      const errors = collectErrors(page);
-      const response = await page.goto('/nope');
-      expect(response?.status()).toBe(404);
-      await expect(page.locator('h1')).toHaveText("This page doesn't exist.");
-      await expect(page.locator('main a[href="/"]')).toBeVisible();
-      await expect(page.locator('html')).toHaveAttribute('data-mode', scheme);
-      await expect(page.locator('.bar-name')).toHaveCSS('opacity', '1');
-      await expect(page.locator('footer svg.pg')).toBeVisible();
-      await expect(page.locator('.hero')).toHaveCount(0);
-      expect(errors.filter((e) => !e.includes('404'))).toEqual([]);
-    });
+  test('404 page', async ({ page }) => {
+    const errors = collectErrors(page);
+    const response = await page.goto('/nope');
+    expect(response?.status()).toBe(404);
+    await expect(page.locator('h1')).toHaveText("This page doesn't exist.");
+    await expect(page.locator('main a[href="/"]')).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+    await expect(page.locator('.bar-name')).toHaveCSS('opacity', '1');
+    await expect(page.locator('footer svg.pg')).toBeVisible();
+    await expect(page.locator('.hero')).toHaveCount(0);
+    expect(errors.filter((e) => !e.includes('404'))).toEqual([]);
   });
-}
+});

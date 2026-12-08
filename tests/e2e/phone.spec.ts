@@ -5,27 +5,21 @@ test.describe('phones', () => {
     test.skip(!isMobile, 'phone layout (below 900px)');
   });
 
-  for (const scheme of ['light', 'dark'] as const) {
-    test.describe(`in ${scheme} mode`, () => {
-      test.use({ colorScheme: scheme });
+  test('no horizontal scroll at phone width', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => document.fonts.ready);
+    const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+    expect(widths.scroll).toBeLessThanOrEqual(widths.client);
+    expect(widths.client).toBeLessThanOrEqual(390);
+  });
 
-      test('no horizontal scroll at phone width', async ({ page }) => {
-        await page.goto('/');
-        await page.evaluate(() => document.fonts.ready);
-        const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
-        expect(widths.scroll).toBeLessThanOrEqual(widths.client);
-        expect(widths.client).toBeLessThanOrEqual(390);
-      });
-
-      test('the shots page has no horizontal scroll', async ({ page }) => {
-        await page.goto('/shots/');
-        await page.evaluate(() => document.fonts.ready);
-        const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
-        expect(widths.scroll).toBeLessThanOrEqual(widths.client);
-        expect(widths.client).toBeLessThanOrEqual(390);
-      });
-    });
-  }
+  test('the shots page has no horizontal scroll', async ({ page }) => {
+    await page.goto('/shots/');
+    await page.evaluate(() => document.fonts.ready);
+    const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+    expect(widths.scroll).toBeLessThanOrEqual(widths.client);
+    expect(widths.client).toBeLessThanOrEqual(390);
+  });
 
   test('each research and experience entry shows its own media', async ({ page }) => {
     await page.goto('/');
@@ -49,9 +43,8 @@ test.describe('phones', () => {
     await expect(page.locator('#exArt')).toBeHidden();
   });
 
-  test('nav keeps the theme button visible', async ({ page }) => {
+  test('nav links scroll sideways', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.theme-btn')).toBeInViewport({ ratio: 1 });
     await expect(page.locator('.bar-name')).toBeHidden();
     const links = await page.locator('.bar-links').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
     const allVisible = await page.locator('.bar-links a').evaluateAll((as) => as.every((a) => a.getBoundingClientRect().right <= innerWidth));

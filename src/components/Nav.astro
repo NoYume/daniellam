@@ -1,6 +1,4 @@
 ---
-import ThemeButton from './ThemeButton.astro';
-
 interface Props {
   /** Show the name from the start, for pages without a hero (the 404 and Shots pages). */
   docked?: boolean;
@@ -29,7 +27,6 @@ const SECTIONS = ['about', 'research', 'experience', 'projects', 'shots', 'conta
           )
         }
       </div>
-      <ThemeButton />
     </div>
   </div>
 </nav>
@@ -115,8 +112,7 @@ const SECTIONS = ['about', 'research', 'experience', 'projects', 'shots', 'conta
     bottom: 3px;
   }
 
-  /* Phones (spec 9): the name stays hidden, the links scroll sideways and the
-     theme button stays in view. */
+  /* Phones (spec 9): the name stays hidden and the links scroll sideways. */
   @media (max-width: 900px) {
     .bar-name {
       display: none;

@@ -7,7 +7,6 @@ import type { HazeName } from './haze';
 
 export interface HeroPhoto {
   id: string;
-  set: 'day' | 'night';
   /** srcset attributes, 640-2560px wide (never wider than the photo). */
   avif: string;
   webp: string;
@@ -19,6 +18,8 @@ export interface HeroPhoto {
   credit: string;
   footCredit: string;
   haze: HazeName;
+  /** Where narrow screens center the photo, 0 (left) to 100 (right); unset means the middle. */
+  focusX?: number;
 }
 
 const WIDTHS = [640, 960, 1280, 1920, 2560];
@@ -46,7 +47,6 @@ export async function getHeroPhotos(): Promise<HeroPhoto[]> {
     ]);
     photos.push({
       id,
-      set: data.set,
       avif: avif.srcSet.attribute,
       webp: webp.srcSet.attribute,
       src: webp.src,
@@ -56,6 +56,7 @@ export async function getHeroPhotos(): Promise<HeroPhoto[]> {
       credit: `${data.place ? `${data.place}. ` : ''}Photo: ${data.photographer}`,
       footCredit: `Hero photo: ${data.photographer}`,
       haze: bake.haze,
+      focusX: data.focusX,
     });
   }
   return photos;

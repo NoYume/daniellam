@@ -32,13 +32,9 @@ const html = className ? svg.replace('<svg ', `<svg class="${className}" `) : sv
   }
   /* Solids hide what lies behind them with a fill of the surface they sit on
      (drawings spec 4.3): the page background, or the surface of a frame that
-     sets --la-surface (Research's media frames). On the page the fill fades
-     with the background while the mode switches. */
+     sets --la-surface (Research's media frames). */
   svg[data-art] {
     --la-bg: var(--la-surface, var(--bg));
-  }
-  html.mode-switch .la-base {
-    transition: fill 0.4s ease;
   }
   .la-dot {
     fill: var(--text);
