@@ -2,6 +2,7 @@ import { defineCollection } from 'astro:content';
 import { file, glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { LINE_ART_KEYS } from './lib/lineart-keys';
+import { FILM_LOOKS, gradedFile } from './lib/shots';
 
 /**
  * Astro's file() loader, plus each entry's `position` in the file. Astro
@@ -38,6 +39,8 @@ const site = defineCollection({
     }),
     subtitles: z.object({ research: z.string(), experience: z.string(), projects: z.string(), shots: z.string(), shotsPage: z.string() }),
     description: z.string(),
+    // The film look every Shots photo gets (scripts/lib/fuji.ts); none shows them as shot.
+    shotsFilm: z.enum(FILM_LOOKS).default('none'),
   }),
 });
 
@@ -62,10 +65,10 @@ const hero = defineCollection({
   schema: z.object({
     position,
     file: z.string(),
-    set: z.enum(['day', 'night']),
     place: z.string().optional(),
     photographer: z.string(),
     alt: z.string(),
+    focusX: z.number().min(0).max(100).optional(),
   }),
 });
 
@@ -132,17 +135,24 @@ const shots = defineCollection({
       name: z.string().min(1).max(24),
       // 2026-03. A stray number is read as text, so the regex rejects it with the format, not a type error.
       month: z.coerce.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+      // The first month, for a trip that spans more than one (`month` is the last).
+      since: z.coerce.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(),
       note: z.string().max(70).optional(),
       mine: z.boolean().default(false),
       photos: z
         .array(
           z.object({
-            file: image(),
+            // shots.yaml names the original; the page shows its graded copy (`bun run grade`).
+            file: z.preprocess((f) => (typeof f === 'string' ? gradedFile(f) : f), image()),
+            // This photo's film look, over site.yaml's shotsFilm. Read by `bun run grade`; checked here too.
+            film: z.enum(FILM_LOOKS).optional(),
             alt: z.string().min(1),
             caption: z.string().max(60).optional(),
             credit: z.string().optional(),
             mine: z.boolean().default(false),
             teaser: z.boolean().default(false),
+            // Covers only: where the wide band of a portrait cover sits, 0 (top) to 100 (bottom).
+            focus: z.number().min(0).max(100).optional(),
           }),
         )
         .min(1),

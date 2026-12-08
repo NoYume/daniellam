@@ -7,14 +7,15 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "bun run check:content && bun run fonts && bun run bake && bun run og && astro dev",
-    "build": "bun run check:content && bun run fonts && bun run bake && bun run og && astro build",
+    "dev": "bun run check:content && bun run fonts && bun run bake && bun run grade && bun run og && astro dev",
+    "build": "bun run check:content && bun run fonts && bun run bake && bun run grade && bun run og && astro build",
     "preview": "astro preview",
-    "check": "astro check",
+    "check": "bun run grade && astro check",
     "test": "bun test tests/unit",
     "e2e": "playwright test",
     "photo": "bun scripts/photo.ts",
     "bake": "bun scripts/hero-bake.ts",
+    "grade": "bun scripts/shots-grade.ts",
     "check:content": "bun scripts/check-content.ts",
     "fonts": "bun scripts/fonts-cjk.ts",
     "og": "bun scripts/og.ts"

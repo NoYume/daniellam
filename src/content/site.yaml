@@ -1,6 +1,7 @@
 # Site-wide details: the hero's education line, About's role lines, contact
 # links and section subtitles. Add `scholar:` under links once there is a profile.
 # The résumé link expects the PDF at public/daniel-lam-resume.pdf.
+# shotsFilm: the film look on every Shots photo: none, classic-chrome, eterna or classic-neg.
 site:
   name: Daniel Lam
   educationLine: Computer Science, The University of Texas at Austin. BS expected May 2028.
@@ -18,4 +19,5 @@ site:
     projects: Tools for student groups, class projects and research code, each linked to its live site or repo.
     shots: Travel and everyday photos.
     shotsPage: Travel and everyday photos, by trip.
+  shotsFilm: classic-chrome
   description: Computer science at UT Austin, focused on AI and robotics. Research at the RobIn Lab, AI engineering at Salesforce and Lockheed Martin.
