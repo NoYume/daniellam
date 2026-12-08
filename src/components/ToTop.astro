@@ -1,0 +1,57 @@
+---
+import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
+---
+
+<!-- Shown once the trip list has scrolled away (totop.ts). Without JavaScript it stays hidden. -->
+<button class="to-top" type="button" aria-label="Back to top"><ArrowUp width={20} height={20} aria-hidden="true" /></button>
+
+<script>
+  import { initToTop } from '../scripts/totop';
+  initToTop();
+</script>
+
+<style>
+  /* A circle like the viewer's buttons, on the bar's frosted glass so it reads over any photo. */
+  .to-top {
+    position: fixed;
+    left: 50%;
+    bottom: 20px;
+    z-index: 40;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    color: var(--text-2);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 8px);
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease,
+      visibility 0s linear 0.25s;
+  }
+  .to-top.shown {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+    transition:
+      opacity 0.25s ease,
+      transform 0.25s ease;
+  }
+  .to-top:is(:hover, :focus-visible) {
+    color: var(--hi);
+    border-color: var(--text-2);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .to-top,
+    .to-top.shown {
+      transform: translate(-50%, 0);
+    }
+  }
+</style>

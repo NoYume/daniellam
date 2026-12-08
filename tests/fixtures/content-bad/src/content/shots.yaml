@@ -1,6 +1,7 @@
 - id: older
   name: Older
   month: 2024-01
+  since: 2024-05
   mine: true
   photos:
     - file: ../assets/shots/gps.jpg

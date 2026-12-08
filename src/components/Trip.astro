@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { formatMonth, photoCount } from '../lib/shots';
+import { formatWhen, photoCount } from '../lib/shots';
 import ShotsPhoto from './ShotsPhoto.astro';
 
 interface Props {
@@ -21,7 +21,7 @@ const [cover, ...rest] = data.photos;
   <div class="wrap">
     <div class="trip-head">
       <h2 class="trip-name" id={`${id}-name`}>{data.name}</h2>
-      <p class="trip-meta"><time datetime={data.month}>{formatMonth(data.month)}</time> · {photoCount(data.photos.length)}</p>
+      <p class="trip-meta"><time datetime={data.month}>{formatWhen(data.month, data.since)}</time> · {photoCount(data.photos.length)}</p>
       {data.note && <p class="trip-note">{data.note}</p>}
     </div>
     {

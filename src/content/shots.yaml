@@ -1,73 +1,239 @@
-# One entry per trip, newest first (trips in the same month can go in any order).
-# `id` is a lowercase slug that doubles as the trip's link, and `month` is YYYY-MM.
-# The first photo is the trip's cover and must be landscape.
+# One entry per country, in the order the page shows them. Each caption names its city.
+# `id` is a lowercase slug that doubles as the trip's link, and `month` is YYYY-MM; a trip that spans
+# months gives its last in `month` and its first in `since`.
+# The first photo is the trip's cover, shown as a wide band. A portrait cover needs
+# `focus`: where its band sits, 0 (the top) to 100 (the bottom).
 # Limits: a name is at most 24 characters, a note 70 and a caption 60.
 # Exactly four photos in all are `teaser: true`: they fill the homepage's Shots row.
 # `credit` goes on anyone else's photo. `mine: true` on a trip, or on a single photo,
 # says it's yours and needs no credit (a photo can't say both `mine: true` and `credit`).
 # Adding a trip: `bun run photo photos/shots/<trip> shots/<trip>`, paste the `photos:`
 # block it prints under a new entry, add its `id`, `name` and `month`, fill in each `alt`.
-# These three trips are credited Unsplash stand-ins. Their months and notes are made up.
-- id: tokyo
-  name: Tokyo
-  month: 2026-03
-  note: Rain most nights, so the trains and the station lights did the work.
+# `film` picks the photo's film look (none, classic-chrome, eterna or classic-neg); without it the
+# photo takes `shotsFilm` from site.yaml. `bun run grade` makes the graded copies.
+# Each country's cover is a credited Unsplash photo in covers/; the covers are also the hero
+# photos (hero.yaml). The old Unsplash stand-ins stay in src/assets/shots for reference; nothing uses them.
+- id: united-states
+  name: United States
+  month: 2026-06
+  since: 2025-09
+  note: San Francisco, Berkeley and New York.
+  mine: true
   photos:
-    - file: ../assets/hero/n1.jpg
-      alt: Shinjuku street at night in the rain, lined with lit signs
-      caption: Shinjuku on a rainy night
-      credit: Pema G. Lama
-    - file: ../assets/shots/u6-p.jpg
-      alt: Looking up at Tokyo towers
-      caption: Looking up between the towers
-      credit: Shunya Koide
-    - file: ../assets/shots/n11.jpg
-      alt: Rainy alley in Shinjuku
-      caption: An alley in Shinjuku, in the rain
-      credit: Intrepid (@intrepidfilm)
-    - file: ../assets/shots/n12.jpg
-      alt: Station platform at dusk
-      caption: Ochanomizu Station at dusk
-      credit: taro ohtani
+    - file: ../assets/shots/covers/united-states.jpg
+      film: none
+      alt: San Francisco at night from above, its towers lit blue beyond the city's streets
+      caption: San Francisco at night
+      credit: Peter Zhan
+    - file: ../assets/shots/san-francisco/7164.jpg
+      film: classic-chrome
+      alt: The Golden Gate Bridge from a hillside, the Marin Headlands behind it
+      caption: The Golden Gate Bridge, San Francisco
       teaser: true
-    - file: ../assets/shots/u7-p.jpg
-      alt: A quiet Tokyo side street with power lines and brick houses
-      caption: A quiet street
-      credit: Emil Karlsson
-      teaser: true
-    - file: ../assets/hero/u13.jpg
-      alt: An overcast residential street in Tokyo
-      caption: A residential street on an overcast day
-      credit: Tsuyoshi Kozu
-- id: hong-kong-shanghai
-  name: Hong Kong and Shanghai
-  month: 2025-12
-  note: Minibuses in Mong Kok, then Shanghai through a bus window.
+    - file: ../assets/shots/san-francisco/7166.jpg
+      film: classic-chrome
+      alt: The coast from a cliff top by the Golden Gate, waves breaking below
+      caption: The coast by the Golden Gate
+    - file: ../assets/shots/san-francisco/7175.jpg
+      film: classic-chrome
+      alt: A street corner at dusk under a web of trolley bus wires
+      caption: Trolley bus wires at dusk, San Francisco
+    - file: ../assets/shots/san-francisco/7113.jpg
+      film: classic-neg
+      alt: Sather Tower behind a flowering tree and a bed of orange flowers
+      caption: Sather Tower, UC Berkeley
+    - file: ../assets/shots/new-york/5084.jpg
+      film: classic-chrome
+      alt: Midtown towers seen through a gap between two high-rises
+      caption: Midtown Manhattan from a window
+    - file: ../assets/shots/new-york/5078.jpg
+      film: classic-neg
+      alt: Times Square crowded under its screens and billboards on a sunny day
+      caption: Times Square, New York
+    - file: ../assets/shots/new-york/5117.jpg
+      film: classic-chrome
+      alt: Trinity Church's spire beside One World Trade Center
+      caption: Trinity Church and One World Trade, New York
+- id: japan
+  name: Japan
+  month: 2024-07
+  since: 2024-06
+  note: Kyoto, Tokyo, Osaka and Fukuoka.
+  mine: true
   photos:
-    - file: ../assets/hero/n2.jpg
-      alt: Red minibuses on a busy Mong Kok street at night
-      caption: Red minibuses in Mong Kok
-      credit: Anastasia Zanko
+    - file: ../assets/shots/covers/japan.jpg
+      film: none
+      alt: Tokyo at night from above, Tokyo Tower lit among blue city lights
+      caption: Tokyo Tower above Minato at night, Tokyo
+      credit: Takashi Miyazaki
+    - file: ../assets/shots/kyoto/3747.jpg
+      film: classic-neg
+      alt: Kinkaku-ji, the golden pavilion, across its pond, framed by maple leaves
+      caption: Kinkaku-ji, Kyoto
+    - file: ../assets/shots/kyoto/3726.jpg
+      film: eterna
+      alt: Tall bamboo stalks along a path
+      caption: The bamboo grove, Arashiyama, Kyoto
+    - file: ../assets/shots/kyoto/3803.jpg
+      film: classic-neg
+      alt: Rows of orange torii gates over stone steps
+      caption: Fushimi Inari, Kyoto
       teaser: true
-    - file: ../assets/shots/n10-p.jpg
-      alt: Neon signs over a wet Hong Kong street at night
-      caption: Neon on a wet street, Hong Kong
-      credit: Nic Low
-    - file: ../assets/hero/n8.jpg
-      alt: City lights through a rainy bus window in Shanghai
-      caption: Rain on a bus window, Shanghai
-      credit: Phykro Lee
-    - file: ../assets/hero/n5.jpg
-      alt: Shanghai towers lit up at night
-      caption: The Shanghai skyline at night
-      credit: Zhou Xian
-- id: chicago
-  name: Chicago
-  month: 2025-04
-  note: A weekend downtown.
+    - file: ../assets/shots/kyoto/3775.jpg
+      film: eterna
+      alt: A five-story pagoda in silhouette against a cloudy sky
+      caption: Yasaka pagoda, Kyoto
+    - file: ../assets/shots/kyoto/3817.jpg
+      film: classic-chrome
+      alt: A shrine stage hung with rows of paper lanterns
+      caption: Lanterns at Yasaka Shrine, Kyoto
+    - file: ../assets/shots/kyoto/3787.jpg
+      film: classic-neg
+      alt: A paper lantern lettered for Kawaramachi, glowing at night
+      caption: A lantern in Kawaramachi, Kyoto
+    - file: ../assets/shots/kyoto/3769.jpg
+      film: eterna
+      alt: A moss garden with standing stones under maples, seen from a temple veranda
+      caption: The moss garden at Kennin-ji, Kyoto
+    - file: ../assets/shots/tokyo/3899.jpg
+      film: classic-neg
+      alt: Shibuya Crossing at night under walls of lit screens
+      caption: Shibuya Crossing, Tokyo
+    - file: ../assets/shots/osaka/3675.jpg
+      film: classic-neg
+      alt: A narrow street at night under columns of lit signs and globe street lamps
+      caption: Dotonbori's signs at night, Osaka
+    - file: ../assets/shots/osaka/3653.jpg
+      film: classic-chrome
+      alt: Osaka Castle's white and green keep above its stone wall
+      caption: Osaka Castle
+    - file: ../assets/shots/fukuoka/3584.jpg
+      film: eterna
+      alt: A wooden bell tower in a temple garden of clipped hedges
+      caption: A temple bell tower, Fukuoka
+    - file: ../assets/shots/fukuoka/3581.jpg
+      film: classic-chrome
+      alt: A red five-story pagoda with a gold spire among trees
+      caption: Tocho-ji, Fukuoka
+- id: china
+  name: China
+  month: 2026-05
+  note: Chengdu, Chongqing, Zhangjiajie, Yangshuo, Guangzhou and Shenzhen.
+  mine: true
   photos:
-    - file: ../assets/hero/p1067.jpg
-      alt: Chicago skyline from above at sunset
-      caption: Downtown Chicago
-      credit: Kevin Young
+    - file: ../assets/shots/covers/china.jpg
+      film: none
+      alt: A lit bridge over the river at night, towers glowing beyond it
+      caption: A bridge over the river at night, Chongqing
+      credit: Toby Yang
+    - file: ../assets/shots/chengdu/6847.jpg
+      film: classic-neg
+      alt: Anshun Bridge's lit arches and roofs over the dark river, from the bank
+      caption: Anshun Bridge from the bank, Chengdu
+    - file: ../assets/shots/chengdu/6981.jpg
+      film: none
+      alt: Pink bougainvillea in front of a temple hall
+      caption: Bougainvillea at Wenshu Monastery, Chengdu
+    - file: ../assets/shots/chongqing/6629.jpg
+      film: classic-neg
+      alt: Hongyadong's stacked buildings lit gold at night above a crowd
+      caption: Hongyadong at night, Chongqing
       teaser: true
+    - file: ../assets/shots/chongqing/skyline-night.jpg
+      film: classic-neg
+      alt: Chongqing's towers lit at night above a long, straight street, seen from high up
+      caption: The skyline at night, Chongqing
+    - file: ../assets/shots/chongqing/6595.jpg
+      film: classic-chrome
+      alt: A red building of stacked, slatted layers, seen from the street below
+      caption: Guotai Art Center, Chongqing
+    - file: ../assets/shots/chongqing/6648.jpg
+      film: classic-chrome
+      alt: A monorail track passing between tall apartment blocks
+      caption: The monorail by Liziba, Chongqing
+    - file: ../assets/shots/chongqing/pandas-mahjong.jpg
+      film: classic-neg
+      alt: Four stuffed pandas around a bamboo table covered in mahjong tiles
+      caption: Pandas playing mahjong, Chongqing
+    - file: ../assets/shots/zhangjiajie/6506.jpg
+      film: eterna
+      alt: A glass bridge spanning a forested canyon between sheer cliffs
+      caption: The glass bridge, Zhangjiajie
+      teaser: true
+    - file: ../assets/shots/zhangjiajie/6401.jpg
+      film: eterna
+      alt: A misty gorge between dark, tree-covered cliffs
+      caption: Fog in the gorge, Zhangjiajie
+    - file: ../assets/shots/zhangjiajie/6532.jpg
+      film: classic-chrome
+      alt: A wooden walkway under an overhanging cliff beside a rushing stream
+      caption: The canyon trail, Zhangjiajie
+    - file: ../assets/shots/yangshuo/6225.jpg
+      film: eterna
+      alt: The Li River curving between karst hills and fields under a cloudy sky
+      caption: The Li River, Yangshuo
+    - file: ../assets/shots/yangshuo/6238.jpg
+      film: classic-chrome
+      alt: Karst hills under a dark, cloudy evening sky
+      caption: Karst hills at dusk, Yangshuo
+    - file: ../assets/shots/guangzhou/6196.jpg
+      film: eterna
+      alt: Two lit towers rising into low cloud at night, seen from below
+      caption: Towers in the clouds, Guangzhou
+    - file: ../assets/shots/shenzhen/5903.jpg
+      film: classic-neg
+      alt: A tower patterned in red and white light against the night sky
+      caption: A tower at night, Shenzhen
+    - file: ../assets/shots/shenzhen/5861.jpg
+      film: classic-chrome
+      alt: A metro platform under a domed ceiling of crossing white lattice
+      caption: Futian station, Shenzhen
+- id: turkey
+  name: Turkey
+  month: 2026-05
+  mine: true
+  photos:
+    - file: ../assets/shots/covers/turkey.jpg
+      film: classic-chrome
+      alt: The Bosphorus Bridge at dusk, its near tower lit red, the city's towers beyond
+      caption: The Bosphorus Bridge at dusk, Istanbul
+      credit: Osman Özavcı
+      focus: 20
+    - file: ../assets/shots/istanbul/5780.jpg
+      film: classic-chrome
+      alt: A domed mosque with two minarets above a crowded square
+      caption: A mosque above a busy square, Istanbul
+    - file: ../assets/shots/istanbul/5778.jpg
+      film: classic-chrome
+      alt: A domed tomb behind an iron fence, a minaret and trees against a blue sky
+      caption: A tomb behind an iron fence, Istanbul
+- id: korea
+  name: Korea
+  month: 2024-06
+  mine: true
+  photos:
+    - file: ../assets/shots/covers/korea.jpg
+      film: none
+      alt: Busan's towers lit at blue hour, the sea and a mountain beyond them
+      caption: Busan at blue hour
+      credit: Lucas Schneider
+    - file: ../assets/shots/busan/3521.jpg
+      film: classic-neg
+      alt: Busan Tower against a dusk sky, above a plaza of potted trees
+      caption: Busan Tower at dusk
+    - file: ../assets/shots/busan/3525.jpg
+      film: eterna
+      alt: Apartments and a green mountain under a dusk sky
+      caption: Busan at dusk
+    - file: ../assets/shots/busan/3540.jpg
+      film: classic-neg
+      alt: A wall covered in colorful painted tiles beside a steep street
+      caption: Gamcheon Culture Village, Busan
+    - file: ../assets/shots/busan/little-prince-mural.jpg
+      film: classic-neg
+      alt: A mural of hillside houses under a night sky, the Little Prince sitting on a roof
+      caption: A Little Prince mural, Gamcheon, Busan
+    - file: ../assets/shots/busan/yongdusan-dragon.jpg
+      film: classic-chrome
+      alt: A green metal dragon holding a pearl above a granite monument
+      caption: The dragon in Yongdusan Park, Busan

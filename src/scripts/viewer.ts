@@ -69,7 +69,12 @@ export function initViewer(): void {
     // keyboard (a click with no click count), that scroll is the browser bringing the focused photo
     // into view: it ends with the photo on screen, where focus comes back to.
     scrollTo({ left: scrollX, top: scrollY, behavior: 'instant' });
-    if (e.detail === 0) link.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    // Measured, not scrollIntoView: WebKit's overshoots to the page's end for a photo in a column grid.
+    if (e.detail === 0) {
+      const r = link.getBoundingClientRect();
+      const by = r.bottom > innerHeight ? r.bottom - innerHeight : Math.min(0, r.top);
+      if (by) scrollBy({ top: by, behavior: 'instant' });
+    }
     const article = link.closest('article.trip')!;
     links = Array.from(article.querySelectorAll<HTMLAnchorElement>('a.ph-link'));
     trip = article.querySelector('.trip-name')?.textContent?.trim() ?? '';

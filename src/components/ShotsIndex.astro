@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content';
-import { formatMonth, photoCount } from '../lib/shots';
+import { formatWhen, photoCount } from '../lib/shots';
 
 interface Props {
   trips: CollectionEntry<'shots'>[];
@@ -16,7 +16,7 @@ const { trips } = Astro.props;
         <li>
           <a href={`#${id}`}>
             <span class="tix-name"><span class="u">{data.name}</span></span>
-            <time class="tix-when" datetime={data.month}>{formatMonth(data.month)}</time>
+            <time class="tix-when" datetime={data.month}>{formatWhen(data.month, data.since)}</time>
             <span class="tix-n">{photoCount(data.photos.length)}</span>
           </a>
         </li>

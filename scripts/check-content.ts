@@ -118,7 +118,7 @@ export async function checkContent(root: string): Promise<Problem[]> {
     }
   });
 
-  // 7. Trips in shots.yaml (Shots page spec 3.1, 3.2): newest first, a slug id and a month each,
+  // 7. Trips in shots.yaml (Shots page spec 3.1, 3.2), in any order: a slug id and a month each,
   // alt text and a credit on every photo that isn't his, the length limits (they keep a
   // jump's whole heading on screen), a landscape cover, and one photo per homepage slot.
   const SHOTS = 'src/content/shots.yaml';
@@ -129,7 +129,6 @@ export async function checkContent(root: string): Promise<Problem[]> {
   };
   const ids = new Set<string>();
   const repeated = new Set<string>();
-  let above: { ref: string; month: string } | undefined; // the nearest trip above with a well-formed month
   let teasers = 0;
   const trips = entries(SHOTS);
   for (const [n, trip] of trips.entries()) {
@@ -151,13 +150,14 @@ export async function checkContent(root: string): Promise<Problem[]> {
       ids.add(id);
     }
 
-    // Months compare as text, which is date order for YYYY-MM. A malformed one is skipped.
+    // A trip that spans months gives its first in `since`. Months compare as text, which is date
+    // order for YYYY-MM.
     const month = String(trip.month);
-    if (!MONTH.test(month)) {
-      report(SHOTS, `${ref} needs a month written YYYY-MM`);
-    } else {
-      if (above && month > above.month) report(SHOTS, `${ref} (${month}) is newer than ${above.ref} (${above.month}) above it; list the newest trip first`);
-      above = { ref, month };
+    if (!MONTH.test(month)) report(SHOTS, `${ref} needs a month written YYYY-MM`);
+    if (trip.since != null) {
+      const since = String(trip.since);
+      if (!MONTH.test(since)) report(SHOTS, `${ref} needs since written YYYY-MM`);
+      else if (MONTH.test(month) && since > month) report(SHOTS, `since of ${ref} (${since}) is after its month (${month})`);
     }
 
     limit('name', ref, trip.name, 24);
@@ -174,12 +174,19 @@ export async function checkContent(root: string): Promise<Problem[]> {
       if (photo.teaser === true) teasers++;
     });
 
-    // The cover is the first photo. A portrait one would show as a thin slice.
+    // The cover is the first photo, shown as a wide band. A portrait cover names where its band sits
+    // with focus, 0 (the top) to 100 (the bottom); centered, it would often cut through the subject.
     const cover = photos[0];
     if (cover) {
+      const focus = cover.focus;
+      if (focus !== undefined && (typeof focus !== 'number' || focus < 0 || focus > 100)) {
+        report(SHOTS, `focus of the cover of ${ref} must be a number from 0 to 100`);
+      }
       try {
         const { width = 0, height = 0 } = await sharp(join(root, 'src/content', String(cover.file))).metadata();
-        if (width <= height) report(SHOTS, `the cover of ${ref} is ${width} x ${height}; a cover must be landscape`);
+        if (width <= height && focus === undefined) {
+          report(SHOTS, `the cover of ${ref} is portrait (${width} x ${height}); add focus (0-100) to pick the band of it the cover shows`);
+        }
       } catch (error) {
         report(SHOTS, `the cover of ${ref} cannot be read: ${(error as Error).message}`);
       }

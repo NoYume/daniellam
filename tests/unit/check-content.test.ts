@@ -23,6 +23,7 @@ beforeAll(async () => {
   await cp(join(fixtures, 'content-good'), good, { recursive: true });
   await cp(join(fixtures, 'content-bad'), bad, { recursive: true });
   await photo(join(good, 'src/assets/shots/clean.jpg'), false);
+  await photo(join(good, 'src/assets/shots/tall.jpg'), false, 8, 12);
   await photo(join(bad, 'src/assets/shots/gps.jpg'), true);
   await photo(join(bad, 'src/assets/shots/wide.jpg'), false);
   await photo(join(bad, 'src/assets/shots/tall.jpg'), false, 8, 12);
@@ -58,7 +59,7 @@ test('bad tree reports each problem', async () => {
   has('src/content/recent.yaml', 'does not parse');
   has('src/content/projects.yaml', "'new' (2025-2026) is newer than 'old' (2024) above it");
   has('src/content/projects.yaml', "'ongoing' (2025-now) is newer than 'new' (2025-2026) above it");
-  has(SHOTS, "'newer' (2025-06) is newer than 'older' (2024-01) above it; list the newest trip first");
+  has(SHOTS, "since of 'older' (2024-05) is after its month (2024-01)");
   has(SHOTS, "trip id 'Bad_Id' must be lowercase letters and digits joined by single hyphens");
   has(SHOTS, "trip id 'older' is used more than once");
   has(SHOTS, "'Bad_Id' needs a month written YYYY-MM");
@@ -70,7 +71,7 @@ test('bad tree reports each problem', async () => {
   has(SHOTS, "caption of photo 4 of 'newer' is 61 characters; the limit is 60");
   has(SHOTS, "'empty' has no photos");
   has(SHOTS, 'the homepage row needs exactly 4 teaser photos; shots.yaml marks 1');
-  has(SHOTS, "the cover of 'Bad_Id' is 8 x 12; a cover must be landscape");
+  has(SHOTS, "the cover of 'Bad_Id' is portrait (8 x 12); add focus (0-100) to pick the band of it the cover shows");
   // Only the entry without alt text is reported, not the fine one beside it.
   expect(problems.filter((p) => p.file === 'src/content/hero.yaml')).toHaveLength(1);
 });
@@ -91,11 +92,27 @@ test('a cover that cannot be read is reported', async () => {
   expect(messages.some((m) => m.startsWith("the cover of 'gone' cannot be read: "))).toBe(true);
 });
 
-test('trip order skips a trip whose month is malformed', async () => {
-  // As text, '2025-5' sorts after '2025-04', so comparing it would wrongly call it newer.
-  const messages = await shotsProblems('order', trip('a', '2025-04') + trip('b', '2025-5') + trip('c', '2025-03'));
-  expect(messages).toContain("'b' needs a month written YYYY-MM");
-  expect(messages.filter((m) => m.includes('list the newest trip first'))).toEqual([]);
+// A portrait cover shows a wide band of itself; focus is where that band sits, 0 (top) to 100 (bottom).
+const portrait = (focus: string) =>
+  `- id: tall\n  name: Tall\n  month: 2025-06\n  mine: true\n  photos:\n    - file: ../assets/shots/tall.jpg\n      alt: A tower\n${focus}      teaser: true\n` +
+  `    - { file: ../assets/shots/clean.jpg, alt: A street, teaser: true }\n    - { file: ../assets/shots/clean.jpg, alt: A street, teaser: true }\n    - { file: ../assets/shots/clean.jpg, alt: A street, teaser: true }\n`;
+
+test('a portrait cover with focus is fine', async () => {
+  expect(await shotsProblems('portrait-focus', portrait('      focus: 30\n'))).toEqual([]);
+});
+
+test('focus outside 0-100 is reported', async () => {
+  expect(await shotsProblems('portrait-far', portrait('      focus: 130\n'))).toContain("focus of the cover of 'tall' must be a number from 0 to 100");
+});
+
+test('trips can go in any order, as the page shows them', async () => {
+  // Four trips of one teaser each fill the homepage row, so nothing else is reported.
+  expect(await shotsProblems('any-order', trip('a', '2024-01') + trip('b', '2025-06') + trip('c', '2023-03') + trip('d', '2026-01'))).toEqual([]);
+});
+
+test('since must be written YYYY-MM', async () => {
+  const messages = await shotsProblems('since', trip('a', '2025-06').replace('  mine: true', '  since: 2025-6\n  mine: true'));
+  expect(messages).toContain("'a' needs since written YYYY-MM");
 });
 
 /** n teaser photos with alt text, for a trip that says `mine: true`. */
@@ -136,14 +153,6 @@ test('a trip with no id still gets every other check, named by its position', as
   expect(messages.some((m) => m.startsWith('the cover of trip 1 cannot be read: '))).toBe(true);
   expect(messages).toContain('trip 2 has no photos');
   expect(messages.filter((m) => m.includes('undefined'))).toEqual([]);
-});
-
-test('trip order names a trip with no id by its position', async () => {
-  const noId = (month: string) => `- name: Kyoto\n  month: ${month}\n  mine: true\n  photos:\n${streets(1)}`;
-  const below = await shotsProblems('no-id-below', trip('a', '2025-01') + noId('2025-06'));
-  expect(below).toContain("trip 2 (2025-06) is newer than 'a' (2025-01) above it; list the newest trip first");
-  const above = await shotsProblems('no-id-above', noId('2025-01') + trip('b', '2025-06'));
-  expect(above).toContain("'b' (2025-06) is newer than trip 1 (2025-01) above it; list the newest trip first");
 });
 
 const script = resolve(import.meta.dir, '../../scripts/check-content.ts');

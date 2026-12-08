@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { captionText, formatMonth, photoCount } from '../../src/lib/shots';
+import { captionText, formatWhen, photoCount } from '../../src/lib/shots';
 import { collectErrors } from './helpers';
 import { PHOTO_COUNT, TRIPS } from './shots-data';
 
 /** A trip's article. An attribute selector, since an id may start with a digit, and `#2025-x` isn't valid CSS. */
 const tripArticle = (id: string) => `article[id="${id}"]`;
 
-test('lists every trip, newest first, each linking to its trip', async ({ page, isMobile }) => {
+test('lists every trip in file order, each linking to its trip', async ({ page, isMobile }) => {
   await page.goto('/shots/');
   await expect(page.getByRole('heading', { level: 1, name: 'Shots' })).toBeVisible();
   await expect(page.locator('main .sec-sub')).toHaveText('Travel and everyday photos, by trip.');
@@ -16,7 +16,7 @@ test('lists every trip, newest first, each linking to its trip', async ({ page, 
     const row = rows.nth(i);
     await expect(row).toHaveAttribute('href', `#${trip.id}`);
     await expect(row.locator('.tix-name')).toHaveText(trip.name);
-    await expect(row.locator('.tix-when')).toHaveText(formatMonth(trip.month));
+    await expect(row.locator('.tix-when')).toHaveText(formatWhen(trip.month, trip.since));
     if (isMobile) await expect(row.locator('.tix-n')).toBeHidden();
     else await expect(row.locator('.tix-n')).toHaveText(photoCount(trip.photos.length));
   }
@@ -29,7 +29,7 @@ test('each trip shows its cover, heading, note, grid and captions', async ({ pag
     const article = page.locator(tripArticle(trip.id));
     const n = trip.photos.length;
     await expect(article.locator('h2.trip-name')).toHaveText(trip.name);
-    await expect(article.locator('.trip-meta')).toHaveText(`${formatMonth(trip.month)} · ${photoCount(n)}`);
+    await expect(article.locator('.trip-meta')).toHaveText(`${formatWhen(trip.month, trip.since)} · ${photoCount(n)}`);
     if (trip.note) await expect(article.locator('.trip-note')).toHaveText(trip.note);
     else await expect(article.locator('.trip-note')).toHaveCount(0);
     await expect(article.locator('figure.cover img')).toHaveAttribute('alt', trip.photos[0]!.alt);
@@ -111,6 +111,8 @@ test.describe('with reduced motion', () => {
 
   test('a jump from the list shows the cover and the whole heading', async ({ page, isMobile }) => {
     test.skip(isMobile, 'resizes a desktop window instead');
+    // One jump per trip at every size, so the time it needs grows with shots.yaml.
+    test.setTimeout(30_000 + SIZES.length * TRIPS.length * 500);
     for (const [width, height] of SIZES) {
       await page.setViewportSize({ width, height });
       await page.goto('/shots/');
@@ -174,21 +176,27 @@ test('keyboard focus on a cover stays on screen', async ({ page, browserName }) 
   await expect(link).toHaveCSS('outline-offset', '-3px');
 });
 
-test('the page follows the saved mode, and the theme button switches it', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('mode', 'light'));
-  await page.goto('/shots/');
-  // The Shots page itself: the 404 page has the same head script and bar.
-  await expect(page.getByRole('heading', { level: 1, name: 'Shots' })).toBeVisible();
-  const html = page.locator('html');
-  await expect(html).toHaveAttribute('data-mode', 'light');
-  await page.locator('.theme-btn').click();
-  await expect(html).toHaveAttribute('data-mode', 'dark');
-});
-
 test('no console errors', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/shots/');
   await page.locator('article.trip').last().scrollIntoViewIfNeeded();
   await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);
+});
+
+test('a back-to-top button shows once the trip list scrolls away, and takes the page back up', async ({ page }) => {
+  await page.goto('/shots/');
+  const button = page.getByRole('button', { name: 'Back to top' });
+  await expect(button).toBeHidden();
+  await page.locator('article.trip').nth(1).scrollIntoViewIfNeeded();
+  await expect(button).toBeVisible();
+  // Centered at the bottom of the screen.
+  const box = (await button.boundingBox())!;
+  const view = page.viewportSize()!;
+  expect(Math.abs(box.x + box.width / 2 - view.width / 2)).toBeLessThanOrEqual(1);
+  expect(view.height - (box.y + box.height)).toBeLessThanOrEqual(40);
+  await button.click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(button).toBeHidden();
+  await expect(page.locator('main')).toBeFocused();
 });

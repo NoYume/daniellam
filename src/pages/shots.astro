@@ -4,13 +4,14 @@ import Footer from '../components/Footer.astro';
 import Nav from '../components/Nav.astro';
 import SectionTitle from '../components/SectionTitle.astro';
 import ShotsIndex from '../components/ShotsIndex.astro';
+import ToTop from '../components/ToTop.astro';
 import Trip from '../components/Trip.astro';
 import Viewer from '../components/Viewer.astro';
 import Base from '../layouts/Base.astro';
 import { getOrdered } from '../lib/content';
 
 const site = (await getEntry('site', 'site'))!.data;
-// Newest first: the content check keeps the file in that order.
+// In file order, which is the order Daniel chose.
 const trips = await getOrdered('shots');
 ---
 
@@ -25,6 +26,7 @@ const trips = await getOrdered('shots');
     {trips.map((trip, i) => <Trip trip={trip} first={i === 0} />)}
   </main>
   <Footer />
+  <ToTop />
   <Viewer />
 </Base>
 

@@ -1,10 +1,17 @@
 import { expect, test } from 'bun:test';
-import { captionText, formatMonth, photoCount } from '../../src/lib/shots';
+import { captionText, formatMonth, formatWhen, photoCount } from '../../src/lib/shots';
 
 test('formatMonth writes the month out', () => {
   expect(formatMonth('2026-03')).toBe('March 2026');
   expect(formatMonth('2025-12')).toBe('December 2025');
   expect(formatMonth('2024-01')).toBe('January 2024');
+});
+
+test('formatWhen writes one month, or the months a trip spans', () => {
+  expect(formatWhen('2026-05')).toBe('May 2026');
+  expect(formatWhen('2026-05', '2026-05')).toBe('May 2026');
+  expect(formatWhen('2024-07', '2024-06')).toBe('June - July 2024');
+  expect(formatWhen('2026-06', '2025-09')).toBe('September 2025 - June 2026');
 });
 
 test('photoCount says photo or photos', () => {

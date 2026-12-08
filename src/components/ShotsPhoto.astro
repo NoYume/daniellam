@@ -22,7 +22,7 @@ const large = await getImage({ src: photo.file, width, format: 'webp' });
 const caption = captionText(photo);
 ---
 
-<figure class:list={['photo', kind]}>
+<figure class:list={['photo', kind]} style={kind === 'cover' && photo.focus !== undefined ? `--focus: ${photo.focus}%` : undefined}>
   <a class="ph-link" href={large.src}>
     <Picture
       src={photo.file}
@@ -52,6 +52,8 @@ const caption = captionText(photo);
     width: 100%;
     height: clamp(220px, calc(100svh - 63px - 16px - 276px), 62vw);
     object-fit: cover;
+    /* A portrait cover's band sits where its focus says (check rule 7). */
+    object-position: 50% var(--focus, 50%);
   }
   /* Drawn inside the photo: outside, a full-width outline would fall off the screen's edges. */
   .cover .ph-link:focus-visible {
