@@ -185,17 +185,22 @@ test('no console errors', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('a back-to-top button shows once the trip list scrolls away, and takes the page back up', async ({ page }) => {
+test('a back-to-top button shows once the trip list scrolls away, and takes the page back up', async ({ page, isMobile }) => {
   await page.goto('/shots/');
   const button = page.getByRole('button', { name: 'Back to top' });
   await expect(button).toBeHidden();
   await page.locator('article.trip').nth(1).scrollIntoViewIfNeeded();
   await expect(button).toBeVisible();
-  // In the bottom right corner, out of the way of the centered captions and the footer's text.
   const box = (await button.boundingBox())!;
   const view = page.viewportSize()!;
-  expect(view.width - (box.x + box.width)).toBeLessThanOrEqual(40);
   expect(view.height - (box.y + box.height)).toBeLessThanOrEqual(40);
+  if (isMobile) {
+    // Phones: the bottom right corner, out of the way of the captions.
+    expect(view.width - (box.x + box.width)).toBeLessThanOrEqual(40);
+  } else {
+    // Laptops: centered at the bottom.
+    expect(Math.abs(box.x + box.width / 2 - view.width / 2)).toBeLessThanOrEqual(1);
+  }
   await button.click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(button).toBeHidden();

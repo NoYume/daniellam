@@ -12,10 +12,11 @@ import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
 
 <style>
   /* A circle like the viewer's buttons, on the bar's frosted glass so it reads over any photo.
-     The bottom right corner keeps it off most captions. */
+     Centered at the bottom on laptops; in the bottom right corner on phones (below), where the
+     middle would cover captions. */
   .to-top {
     position: fixed;
-    right: max(20px, env(safe-area-inset-right));
+    left: 50%;
     bottom: max(20px, env(safe-area-inset-bottom));
     z-index: 40;
     display: grid;
@@ -31,7 +32,7 @@ import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
     cursor: pointer;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(8px);
+    transform: translate(-50%, 8px);
     transition:
       opacity 0.25s ease,
       transform 0.25s ease,
@@ -40,7 +41,7 @@ import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
   .to-top.shown {
     opacity: 1;
     visibility: visible;
-    transform: none;
+    transform: translate(-50%, 0);
     transition:
       opacity 0.25s ease,
       transform 0.25s ease;
@@ -49,7 +50,23 @@ import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
     color: var(--hi);
     border-color: var(--text-2);
   }
+  @media (max-width: 900px) {
+    .to-top {
+      left: auto;
+      right: max(20px, env(safe-area-inset-right));
+      transform: translateY(8px);
+    }
+    .to-top.shown {
+      transform: none;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
+    .to-top,
+    .to-top.shown {
+      transform: translateX(-50%);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) and (max-width: 900px) {
     .to-top,
     .to-top.shown {
       transform: none;
