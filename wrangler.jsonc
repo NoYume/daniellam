@@ -4,6 +4,16 @@
 // SITE_URL set to the site's address (the build stops without it).
 {
   "name": "daniellam",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-10-04",
-  "assets": { "directory": "./dist", "not_found_handling": "404-page" }
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  // No database_id: wrangler creates the database on the first deploy and
+  // reuses the bound one after that.
+  "d1_databases": [{ "binding": "DB", "database_name": "daniellam-visits" }],
+  "vars": { "LISTEN_BRAINZ_USER": "NoYume" }
 }

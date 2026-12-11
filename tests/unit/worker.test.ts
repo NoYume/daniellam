@@ -1,0 +1,191 @@
+import { describe, expect, test } from 'bun:test';
+import { handle } from '../../worker/index';
+import type { Env } from '../../worker/env';
+import { fakeD1 } from './fake-d1';
+
+const meta = {
+  track_name: 'Drowning',
+  artist_name: 'WOODZ',
+  additional_info: { origin_url: 'https://open.spotify.com/track/drowning' },
+};
+const nothingPlaying = { payload: { count: 0, listens: [], playing_now: true } };
+const playingNow = { payload: { count: 1, listens: [{ playing_now: true, track_metadata: meta }] } };
+const latest = { payload: { count: 1, listens: [{ listened_at: 1796953289, track_metadata: meta }] } };
+const PLAYING_URL = 'https://api.listenbrainz.org/1/user/NoYume/playing-now';
+const LISTENS_URL = 'https://api.listenbrainz.org/1/user/NoYume/listens?count=1';
+
+function makeEnv(over: Partial<Env> = {}): Env {
+  return {
+    ASSETS: { fetch: async () => new Response('asset') },
+    DB: undefined as unknown as Env['DB'],
+    LISTEN_BRAINZ_API_KEY: 'test-key',
+    LISTEN_BRAINZ_USER: 'NoYume',
+    ...over,
+  };
+}
+
+type Call = { url: string; init?: RequestInit };
+function fakeFetch(answer: (url: string) => Response | Promise<Response>) {
+  const calls: Call[] = [];
+  const fn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push({ url: String(input), init });
+    return answer(String(input));
+  }) as typeof fetch;
+  return { fn, calls };
+}
+
+// ListenBrainz answering playing-now and listens with these bodies.
+const listenBrainz = (playing: unknown, recent: unknown = latest) =>
+  fakeFetch((url) => Response.json(url.includes('/playing-now') ? playing : recent));
+
+const get = (path: string) => new Request(`https://www.danielwlam.com${path}`);
+
+describe('GET /api/now-playing', () => {
+  test('answers the playing-now track as JSON without asking for older listens', async () => {
+    const f = listenBrainz(playingNow);
+    const res = await handle(get('/api/now-playing'), makeEnv(), f.fn);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(res.headers.get('x-content-type-options')).toBe('nosniff');
+    expect(await res.json()).toEqual({
+      track: { name: 'Drowning', artist: 'WOODZ', url: 'https://open.spotify.com/track/drowning', nowPlaying: true, playedAt: null },
+    });
+    expect(f.calls.map((c) => c.url)).toEqual([PLAYING_URL]);
+  });
+
+  test('with nothing playing, answers the latest listen and its time', async () => {
+    const f = listenBrainz(nothingPlaying);
+    const res = await handle(get('/api/now-playing'), makeEnv(), f.fn);
+    expect(await res.json()).toEqual({
+      track: {
+        name: 'Drowning',
+        artist: 'WOODZ',
+        url: 'https://open.spotify.com/track/drowning',
+        nowPlaying: false,
+        playedAt: 1796953289000,
+      },
+    });
+    expect(f.calls.map((c) => c.url)).toEqual([PLAYING_URL, LISTENS_URL]);
+  });
+
+  test('sends the token and its user agent on each request', async () => {
+    const f = listenBrainz(nothingPlaying);
+    await handle(get('/api/now-playing'), makeEnv(), f.fn);
+    expect(f.calls.length).toBe(2);
+    for (const call of f.calls) {
+      const headers = new Headers(call.init?.headers);
+      expect(headers.get('authorization')).toBe('Token test-key');
+      expect(headers.get('user-agent')).toBe('daniellam-site');
+    }
+  });
+
+  test('still answers without a token, sending no Authorization header', async () => {
+    const f = listenBrainz(playingNow);
+    const res = await handle(get('/api/now-playing'), makeEnv({ LISTEN_BRAINZ_API_KEY: undefined }), f.fn);
+    expect((await res.json()).track.name).toBe('Drowning');
+    expect(new Headers(f.calls[0].init?.headers).has('authorization')).toBe(false);
+  });
+
+  for (const [label, answer] of [
+    ['the request throws', () => { throw new Error('network'); }],
+    ['ListenBrainz answers 429', () => new Response('slow down', { status: 429 })],
+    ['the body is not JSON', () => new Response('<html>', { status: 200 })],
+    ['ListenBrainz sends an error body with 200', () => Response.json({ code: 404, error: 'Cannot find user: x' })],
+    ['nothing plays and there are no listens', (url: string) =>
+      Response.json(url.includes('/playing-now') ? nothingPlaying : { payload: { count: 0, listens: [] } })],
+  ] as const) {
+    test(`answers null with 200 when ${label}`, async () => {
+      const f = fakeFetch(answer as (url: string) => Response);
+      const res = await handle(get('/api/now-playing'), makeEnv(), f.fn);
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ track: null });
+    });
+  }
+});
+
+describe('routing', () => {
+  test('an unknown API path is a JSON 404', async () => {
+    const res = await handle(get('/api/nope'), makeEnv(), fakeFetch(() => new Response()).fn);
+    expect(res.status).toBe(404);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    await res.json();
+  });
+
+  test('other paths go to the static assets unchanged', async () => {
+    const res = await handle(get('/shots/'), makeEnv(), fakeFetch(() => new Response()).fn);
+    expect(await res.text()).toBe('asset');
+  });
+});
+
+describe('POST /api/visit', () => {
+  const post = (url: string, origin?: string, cf?: { city?: string; country?: string }) => {
+    const req = new Request(url, { method: 'POST', headers: origin ? { Origin: origin } : {} });
+    if (cf) Object.defineProperty(req, 'cf', { value: cf });
+    return req;
+  };
+  const prod = 'https://www.danielwlam.com/api/visit';
+  // 0 also when the table was never created: a refused request never touches D1.
+  const count = (d: ReturnType<typeof fakeD1>) => {
+    const made = d.db.query("SELECT name FROM sqlite_master WHERE name = 'visits'").get();
+    return made ? (d.db.query('SELECT count FROM visits WHERE id = 1').get() as { count: number }).count : 0;
+  };
+  const noFetch = fakeFetch(() => new Response()).fn;
+
+  test('counts a visit from the site and names the previous one', async () => {
+    const DB = fakeD1();
+    const env = makeEnv({ DB });
+    const first = await handle(post(prod, 'https://www.danielwlam.com', { city: 'Austin', country: 'US' }), env, noFetch, () => 5000);
+    expect(first.status).toBe(200);
+    expect(first.headers.get('cache-control')).toBe('no-store');
+    expect(await first.json()).toEqual({ count: 1, previous: null });
+    const second = await handle(post(prod, 'https://www.danielwlam.com', { city: 'Tokyo', country: 'JP' }), env, noFetch, () => 6000);
+    expect(await second.json()).toEqual({ count: 2, previous: { city: 'Austin', country: 'US', at: 5000 } });
+  });
+
+  test('refuses another origin', async () => {
+    const DB = fakeD1();
+    const res = await handle(post(prod, 'https://evil.example'), makeEnv({ DB }), noFetch);
+    expect(res.status).toBe(403);
+    expect(count(DB)).toBe(0);
+  });
+
+  test('refuses a request with no Origin', async () => {
+    const DB = fakeD1();
+    const res = await handle(post(prod), makeEnv({ DB }), noFetch);
+    expect(res.status).toBe(403);
+    expect(count(DB)).toBe(0);
+  });
+
+  test('GET is a JSON 405', async () => {
+    const DB = fakeD1();
+    const res = await handle(new Request(prod), makeEnv({ DB }), noFetch);
+    expect(res.status).toBe(405);
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(count(DB)).toBe(0);
+  });
+
+  test('a preview host reads the numbers without counting', async () => {
+    const DB = fakeD1();
+    const env = makeEnv({ DB });
+    await handle(post(prod, 'https://www.danielwlam.com'), env, noFetch, () => 5000);
+    const preview = 'https://feature-x-daniellam.daniel-wingchi-lam.workers.dev';
+    const res = await handle(post(`${preview}/api/visit`, preview), env, noFetch);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ count: 1, previous: { city: null, country: null, at: 5000 } });
+    expect(count(DB)).toBe(1);
+  });
+
+  test('COUNT_ANY_HOST lets a local run count', async () => {
+    const DB = fakeD1();
+    const env = makeEnv({ DB, COUNT_ANY_HOST: '1' });
+    const res = await handle(post('http://localhost:8788/api/visit', 'http://localhost:8788'), env, noFetch);
+    expect((await res.json()).count).toBe(1);
+  });
+
+  test('a D1 failure is a JSON 503', async () => {
+    const broken = { prepare() { throw new Error('D1 down'); }, batch() { throw new Error('D1 down'); } };
+    const res = await handle(post(prod, 'https://www.danielwlam.com'), makeEnv({ DB: broken as unknown as Env['DB'] }), noFetch);
+    expect(res.status).toBe(503);
+    await res.json();
+  });
+});
