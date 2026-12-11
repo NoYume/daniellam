@@ -63,3 +63,18 @@ test('reserves its line', async ({ page }) => {
   await expect(page.locator('#visits.on')).toBeVisible();
   expect((await footer.boundingBox())!.height).toBe(before);
 });
+
+test('sits where the hero credit was: left, on the penguin row', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'phones give the wrapped line its own row');
+  await mockApi(page);
+  await page.goto('/');
+  const visits = page.locator('#visits.on');
+  await expect(visits).toBeVisible();
+  const footer = (await page.locator('footer').boundingBox())!;
+  const text = (await visits.boundingBox())!;
+  const name = (await page.locator('footer .foot-r').boundingBox())!;
+  expect(Math.abs(text.x - footer.x)).toBeLessThanOrEqual(1);
+  expect(text.x + text.width).toBeLessThanOrEqual(name.x);
+  // Vertically centered on the penguin and name.
+  expect(Math.abs(text.y + text.height / 2 - (name.y + name.height / 2))).toBeLessThanOrEqual(2);
+});
