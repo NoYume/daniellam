@@ -26,11 +26,31 @@ bun run preview    # serves dist/ at http://localhost:4321
 bunx lhci autorun  # Lighthouse phone budgets on dist/ (needs Chrome)
 ```
 
+Without Chrome installed, Lighthouse fails its health check ("Chrome installation not found"). Point it at Playwright's Chromium instead:
+
+```bash
+CHROME_PATH="$(bun -e "console.log(require('@playwright/test').chromium.executablePath())")" bunx lhci autorun
+```
+
 Content lives in `src/content`, photos in `src/assets`, application code in `src`, and public files in `public`. The build stops on content that breaks a rule: an en or em dash, a photo without alt text or credit, or a photo that still carries metadata. The browser tests need Playwright's browsers once: `bunx playwright install chromium webkit`. GitHub Actions runs all of these on every push.
 
-## Listening feed
+## Listening feed and visitor count
 
-Not built yet. The now-playing line in the hero comes with the music phase, from a small Cloudflare Worker route, so the site itself stays static. Spotify is the source; whether the Worker reads it directly or through Last.fm is still open.
+The site stays static apart from a small Cloudflare Worker (`worker/index.ts`) that answers two routes. Every other path is served straight from `dist/`.
+
+- `GET /api/now-playing` feeds the music line in the hero's bottom right. Spotify reports my plays to [ListenBrainz](https://listenbrainz.org/user/NoYume/), and the Worker asks ListenBrainz what's playing now, or for the latest listen when nothing is. Answers are cached at the edge for 30 seconds, and the page asks again once a minute while it's visible.
+- `POST /api/visit` feeds the visitor line in the footer. It keeps one row in a D1 database, `daniellam-visits`: the count and the city and country of the last visit, from Cloudflare's own location data. It sets no cookies and stores no IP addresses. Only the production hosts add to the count; branch previews read it without changing it.
+
+The ListenBrainz username is `LISTEN_BRAINZ_USER` in `wrangler.jsonc`. A ListenBrainz user token goes in the Worker secret `LISTEN_BRAINZ_API_KEY` (in the Cloudflare dashboard, under Settings > Variables and Secrets). Reads work without it; with it, the site gets its own rate limit. The first deploy creates the D1 database, so `wrangler.jsonc` has no database id.
+
+`bun run dev` doesn't run the Worker, so both lines stay hidden there. To try them locally, put the token in a `.env` file (gitignored) as `LISTEN_BRAINZ_API_KEY=...`, then:
+
+```bash
+bun run build
+bunx wrangler dev --port 8788 --var COUNT_ANY_HOST:1  # http://localhost:8788
+```
+
+`COUNT_ANY_HOST:1` lets a local run add to the count, in a local copy of the database.
 
 ## Shots photos
 
