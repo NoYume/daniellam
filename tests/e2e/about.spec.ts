@@ -49,3 +49,9 @@ test('the headshot shows at 4:5, with its alt text and no credit line', async ({
   await expect(page.locator('#about .shot-credit')).toHaveCount(0);
   await expect(page.locator('#about .role')).toHaveText(['Computer Science, UT Austin, May 2028', 'Research Assistant, RobIn Lab']);
 });
+
+test('the résumé link serves the PDF', async ({ request }) => {
+  const response = await request.get('/daniel-lam-resume.pdf');
+  expect(response.status()).toBe(200);
+  expect(response.headers()['content-type']).toContain('application/pdf');
+});
