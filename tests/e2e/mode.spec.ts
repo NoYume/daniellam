@@ -85,7 +85,7 @@ const TOKENS = {
     '--bg': '#0e0f11', '--surface': '#15171a', '--stripe': '#181a1e', '--line': '#24272b', '--line-2': '#30343a',
     '--text': '#f0f1f2', '--text-2': '#c9ccd1', '--muted': '#979ba2', '--faint': '#6a6e75', '--hi': '#f5f6f7',
     '--acc': '#8faad0', '--g1': '#3e5779', '--g2': '#6f8fba', '--g3': '#afc4e0',
-    '--pg-body': '#8a9099', '--pg-belly': '#f0f1f2', '--pg-beak': '#b9ae9c',
+    '--pg-body': '#8a9099', '--pg-belly': '#f0f1f2',
   },
 };
 

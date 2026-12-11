@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FIRST_PHOTO } from './fixtures';
-import { collectErrors, pinRandom } from './helpers';
+import { collectErrors, mockApi, pinRandom } from './helpers';
 import { TRIPS } from './shots-data';
 
 test('shots are grayscale until hover', async ({ page, isMobile }) => {
@@ -64,7 +63,11 @@ test.describe('in dark mode', () => {
   const footer = page.locator('footer');
   await expect(footer).toContainText(`Daniel Lam, ${new Date().getFullYear()}`);
   await expect(footer.locator('svg.pg')).toBeVisible();
-  await expect(footer.locator('#footCredit')).toHaveText(FIRST_PHOTO.footCredit);
+  // Noun Project icon 1181772 (Brand Mania): the side-view silhouette over its belly and eye.
+  await expect(footer.locator('svg.pg')).toHaveAttribute('viewBox', '8.5 8.5 84 84');
+  expect(await footer.locator('svg.pg path').count()).toBeGreaterThanOrEqual(2);
+  // The hero photo's credit sits in the hero only.
+  await expect(footer).not.toContainText('Hero photo');
   });
 });
 
@@ -73,6 +76,7 @@ test.describe('with a light system setting', () => {
 
   test('404 page', async ({ page }) => {
     const errors = collectErrors(page);
+    await mockApi(page);
     const response = await page.goto('/nope');
     expect(response?.status()).toBe(404);
     await expect(page.locator('h1')).toHaveText("This page doesn't exist.");
