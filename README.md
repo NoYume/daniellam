@@ -61,7 +61,7 @@ Paste the block under a new trip entry, fill in each `alt`, then add the trip's 
 
 `mine: true` goes on a whole trip or on a single photo; a photo by anyone else takes a `credit` instead.
 
-Every Shots photo gets one film look, set by `shotsFilm` in `src/content/site.yaml`: `classic-chrome`, `eterna` or `classic-neg` (approximations of Fujifilm's film simulations, in `scripts/lib/fuji.ts`), or `none` to show the photos as shot. `bun run grade` writes the graded copies to `src/generated/shots/`, and `dev`, `build` and `check` run it first. The originals in `src/assets/shots/` stay untouched, so changing the look is one line.
+Each Shots photo picks its film look with `film:` in `shots.yaml`: `classic-chrome`, `eterna` or `classic-neg` (approximations of Fujifilm's film simulations, in `scripts/lib/fuji.ts`), or `none` to show it as shot. A photo without `film:` gets `shotsFilm` from `src/content/site.yaml`. `bun run grade` writes the graded copies to `src/generated/shots/`, and `dev`, `build` and `check` run it first. The originals in `src/assets/shots/` stay untouched, so changing a look is one line.
 
 The same script adds hero photos (`bun run photo <file> hero`, then an entry in `hero.yaml`) and the headshot (`bun run photo <file> people headshot`, then `headshot` in `about.md`). Never put photos in `public/`: files there are served as they are, metadata and all.
 
