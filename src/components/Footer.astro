@@ -8,18 +8,24 @@ const year = new Date().getFullYear();
 
 <div class="wrap">
   <footer>
-    <!-- hero.ts fills in the hero photo's credit. -->
-    <span id="footCredit"></span>
     <span class="foot-r"><Penguin class="pg" />{site.name}, {year}</span>
+    <!-- visits.ts fills in the visitor count; the line keeps its space until then. -->
+    <p class="visits" id="visits" aria-live="off"></p>
   </footer>
 </div>
+
+<script>
+  import { initVisits } from '../scripts/visits';
+  initVisits();
+</script>
 
 <style>
   footer {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 24px;
+    flex-wrap: wrap;
+    gap: 18px 24px;
     padding: 34px 0 56px;
     border-top: 1px solid var(--line);
     font-family: var(--font-mono);
@@ -31,6 +37,16 @@ const year = new Date().getFullYear();
     align-items: center;
     gap: 14px;
     margin-left: auto;
+  }
+  .visits {
+    flex-basis: 100%;
+    min-height: 1lh;
+    margin: 0;
+    font-size: 12.5px;
+    visibility: hidden;
+  }
+  .visits.on {
+    visibility: visible;
   }
   .foot-r :global(.pg) {
     display: block;
