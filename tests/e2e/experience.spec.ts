@@ -135,6 +135,25 @@ test.describe('phones fold the bullets', () => {
     await expect(second.locator('.ex-list')).toBeHidden();
   });
 
+  test('each Details button names its company for screen readers', async ({ page }) => {
+    await page.goto('/');
+    const names: string[] = [];
+    for (const entry of await page.locator('#experience .ex-entry').all()) {
+      const company = (await entry.locator('.ex-co').textContent())!.trim();
+      await expect(entry.getByRole('button', { name: `Details for ${company}` })).toBeVisible();
+      names.push(company);
+    }
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  test("if the page's script files fail to load, the bullets show and there is no Details button", async ({ page }) => {
+    await page.route(/\/_astro\/.*\.js$/, (route) => route.abort());
+    await page.goto('/');
+    const first = page.locator('#experience .ex-entry').first();
+    await expect(first.locator('.ex-list')).toBeVisible();
+    await expect(first.locator('.ex-more')).toBeHidden();
+  });
+
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 

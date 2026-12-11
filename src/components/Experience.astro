@@ -28,7 +28,13 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
                 <span>{data.place}</span>
               </div>
               <p class="ex-desc">{data.summary}</p>
-              <button class="ex-more" type="button" aria-expanded="false" aria-controls={`ex-fold-${i}`}>
+              <button
+                class="ex-more"
+                type="button"
+                aria-expanded="false"
+                aria-controls={`ex-fold-${i}`}
+                aria-label={`Details for ${data.company}`}
+              >
                 <Plus class="ic-plus" aria-hidden="true" />
                 <Minus class="ic-minus" aria-hidden="true" />
                 Details
@@ -54,18 +60,10 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
 </section>
 
 <script>
+  import { initFolds } from '../scripts/fold';
   import { initPinned } from '../scripts/pinned';
   initPinned({ entries: '.ex-entry', panel: '#exArt', key: 'art' });
-
-  // Phones fold each entry's bullets behind its Details button.
-  for (const button of document.querySelectorAll<HTMLButtonElement>('.ex-more')) {
-    const fold = document.getElementById(button.getAttribute('aria-controls')!);
-    button.addEventListener('click', () => {
-      const open = button.getAttribute('aria-expanded') !== 'true';
-      button.setAttribute('aria-expanded', String(open));
-      fold?.classList.toggle('open', open);
-    });
-  }
+  initFolds();
 </script>
 
 <style>
@@ -181,13 +179,13 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
       height: 100%;
     }
   }
-  /* Phones with JavaScript: the bullets fold behind a Details button. Laptops, and
-     phones without JavaScript, show them all. */
+  /* Phones, once the fold script has run (it marks .ex with .folds): the bullets fold
+     behind a Details button. Laptops, and phones without the script, show them all. */
   .ex-more {
     display: none;
   }
   @media (max-width: 900px) {
-    :global(html[data-mode]) .ex-more {
+    .ex.folds .ex-more {
       display: inline-flex;
       align-items: center;
       gap: 10px;
@@ -218,24 +216,24 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
     .ex-more[aria-expanded='false'] :global(.ic-minus) {
       display: none;
     }
-    :global(html[data-mode]) .ex-fold {
+    .ex.folds .ex-fold {
       display: grid;
       grid-template-rows: 0fr;
       transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
     }
-    :global(html[data-mode]) .ex-fold.open {
+    .ex.folds .ex-fold.open {
       grid-template-rows: 1fr;
     }
     .ex-fold-in {
       min-height: 0;
       overflow: hidden;
     }
-    :global(html[data-mode]) .ex-fold .ex-list {
+    .ex.folds .ex-fold .ex-list {
       padding-top: 6px;
       visibility: hidden;
       transition: visibility 0s linear 0.3s;
     }
-    :global(html[data-mode]) .ex-fold.open .ex-list {
+    .ex.folds .ex-fold.open .ex-list {
       visibility: visible;
       transition-delay: 0s;
     }
