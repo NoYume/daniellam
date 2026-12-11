@@ -67,6 +67,7 @@ const hero = defineCollection({
     file: z.string(),
     place: z.string().optional(),
     photographer: z.string(),
+    source: z.url().optional(),
     alt: z.string(),
     focusX: z.number().min(0).max(100).optional(),
   }),

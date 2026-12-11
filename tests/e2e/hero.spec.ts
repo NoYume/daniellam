@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { FIRST_PHOTO, FOCUS_PHOTO } from './fixtures';
-import { collectErrors, pinRandom, translateY } from './helpers';
+import { collectErrors, mockApi, pinRandom, translateY } from './helpers';
 
 const photo = '.hero-media .hero-photo img';
 
 test.beforeEach(async ({ page }) => {
   await pinRandom(page);
+  await mockApi(page);
 });
 
 test.describe('the hero photo', () => {
@@ -15,8 +16,27 @@ test.describe('the hero photo', () => {
     await expect(page.locator(photo)).toHaveAttribute('data-photo', FIRST_PHOTO.id);
     await expect(page.locator(photo)).toHaveAttribute('alt', FIRST_PHOTO.alt);
     await expect(page.locator('#credit')).toHaveText(FIRST_PHOTO.credit);
+    await expect(page.locator('#credit')).toHaveAttribute('href', FIRST_PHOTO.source);
     await expect(page.locator('.hero')).toHaveAttribute('data-haze', FIRST_PHOTO.haze);
     await expect(page.locator(photo)).toHaveCSS('opacity', '1');
+  });
+
+  test('the credit brightens and underlines on hover', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'no hover on touch screens');
+    await page.goto('/');
+    const credit = page.locator('#credit');
+    const underline = () => credit.evaluate((el) => getComputedStyle(el, '::before').transform);
+    const before = await credit.evaluate((el) => getComputedStyle(el).color);
+    // The underline is scaled to nothing at rest and to full width on hover.
+    expect(await underline()).toMatch(/^matrix\(0,/);
+    await credit.hover();
+    await expect.poll(() => credit.evaluate((el) => getComputedStyle(el).color)).not.toBe(before);
+    await expect.poll(underline).toBe('matrix(1, 0, 0, 1, 0, 0)');
+  });
+
+  test('no stray backticks from the hero markup', async ({ page }) => {
+    await page.goto('/');
+    expect(await page.evaluate(() => document.body.innerText)).not.toContain('`');
   });
 
   test('a photo with focusX is centered on its subject, and the others on their middle', async ({ page }) => {
@@ -132,5 +152,11 @@ test.describe('without JavaScript', () => {
     const img = page.locator('.hero-photo.is-static img');
     await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
     await expect(img).toHaveCSS('opacity', '1');
+  });
+
+  test('the credit still links to the photo', async ({ page }) => {
+    await page.goto('/');
+    const credit = page.locator('.hero-foot a.credit', { hasText: FIRST_PHOTO.credit });
+    await expect(credit).toHaveAttribute('href', FIRST_PHOTO.source);
   });
 });

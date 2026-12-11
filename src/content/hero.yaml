@@ -2,6 +2,7 @@
 # each baked with the Blue Hour film. Daniel's own night photos are portrait, and the hero's
 # wide band cut them off, so they stay on the Shots page (2026-12-08).
 # Each visit picks one at random. Add a photo with `bun run photo <file> hero <name>`.
+# `source` is the photo's Unsplash page; the hero's credit links to it.
 # `focusX` (0 left, 100 right) centers the subject where the screen is narrower than the
 # photo, as on phones; without it the photo is centered.
 # The first photo is also the link preview's background, and the browser tests
@@ -12,18 +13,21 @@
   file: src/assets/shots/covers/japan.jpg
   place: Minato, Tokyo
   photographer: Takashi Miyazaki
+  source: https://unsplash.com/photos/aerial-view-of-city-buildings-during-night-time-64ajtpEzlYc
   alt: Tokyo at night from above, Tokyo Tower lit among blue city lights
 
 - id: san-francisco
   file: src/assets/shots/covers/united-states.jpg
   place: San Francisco
   photographer: Peter Zhan
+  source: https://unsplash.com/photos/vibrant-cityscape-with-illuminated-skyscrapers-at-night-nip1Vg7XVfY
   alt: San Francisco at night from above, its towers lit blue beyond the city's streets
 
 - id: chongqing-bridge
   file: src/assets/shots/covers/china.jpg
   place: Chongqing, China
   photographer: Toby Yang
+  source: https://unsplash.com/photos/brown-suspension-bridge-sRy2kBQCNts
   alt: A lit bridge over the river at night, towers glowing beyond it
   focusX: 85
 
@@ -31,6 +35,7 @@
   file: src/assets/shots/covers/turkey.jpg
   place: Bosphorus Bridge, Istanbul
   photographer: Osman Özavcı
+  source: https://unsplash.com/photos/a-bridge-over-a-river-with-a-city-in-the-background-OS4m30K7KeI
   alt: The Bosphorus Bridge at dusk, its near tower lit red, the city's towers beyond
   focusX: 100
 
@@ -38,4 +43,5 @@
   file: src/assets/shots/covers/korea.jpg
   place: Busan, South Korea
   photographer: Lucas Schneider
+  source: https://unsplash.com/photos/a-view-of-a-city-at-night-from-the-top-of-a-hill-ZZTKcD8dE4Q
   alt: Busan's towers lit at blue hour, the sea and a mountain beyond them

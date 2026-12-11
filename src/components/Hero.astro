@@ -49,10 +49,14 @@ const hazeCss = Object.entries(HAZE)
   </div>
   <div class="hero-foot">
     <div class="wrap">
-      <span class="credit" id="credit"></span>
+      <a class="credit lt" id="credit"></a>
       <noscript>
-        <span class="credit">{first.credit}</span>
+        <a class="credit lt" href={first.source}>{first.credit}</a>
       </noscript>
+      <a class="np" id="np" href="https://listenbrainz.org/user/NoYume/" aria-hidden="true" tabindex="-1">
+        <span class="np-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="np-text"></span>
+      </a>
     </div>
   </div>
   <script is:inline>
@@ -77,7 +81,9 @@ const hazeCss = Object.entries(HAZE)
       if (img.complete && img.naturalWidth) show();
       else img.addEventListener('load', show, { once: true });
       hero.dataset.haze = p.haze;
-      document.getElementById('credit').textContent = p.credit;
+      var credit = document.getElementById('credit');
+      credit.textContent = p.credit;
+      if (p.source) credit.href = p.source;
     })();
   </script>
 </header>
@@ -86,7 +92,9 @@ const hazeCss = Object.entries(HAZE)
 
 <script>
   import { initHero } from '../scripts/hero';
+  import { initMusic } from '../scripts/music';
   initHero();
+  initMusic();
 </script>
 
 <style>
@@ -291,632 +299,94 @@ const hazeCss = Object.entries(HAZE)
     font-size: 12.5px;
     color: var(--muted);
   }
-</style>`} />
-
-<script>
-  import { initHero } from '../scripts/hero';
-  initHero();
-</script>
-
-<style>
-  .hero {
-    position: relative;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 640px;
-    overflow: hidden;
-    background: var(--bg);
-    isolation: isolate;
-    container-type: size;
-
-    /* Edge shading and scrims. */
-    --edge: radial-gradient(circle at 58% 48%, transparent 25cqmin, rgb(0 0 0 / 0.5) 80cqmax);
-    --scrim:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--bg) 72%, transparent) 0,
-        color-mix(in srgb, var(--bg) 45%, transparent) 60px,
-        color-mix(in srgb, var(--bg) 16%, transparent) 120px,
-        transparent 180px
-      ),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--bg) 90%, transparent) 0%,
-        color-mix(in srgb, var(--bg) 80%, transparent) 22%,
-        color-mix(in srgb, var(--bg) 56%, transparent) 40%,
-        color-mix(in srgb, var(--bg) 26%, transparent) 54%,
-        color-mix(in srgb, var(--bg) 8%, transparent) 64%,
-        transparent 74%
-      ),
-      linear-gradient(
-        0deg,
-        var(--bg) 0%,
-        color-mix(in srgb, var(--bg) 90%, transparent) 6%,
-        color-mix(in srgb, var(--bg) 66%, transparent) 13%,
-        color-mix(in srgb, var(--bg) 36%, transparent) 20%,
-        color-mix(in srgb, var(--bg) 14%, transparent) 27%,
-        color-mix(in srgb, var(--bg) 4%, transparent) 33%,
-        transparent 38%
-      );
-  }
-  /* 1. The photo, fading in once loaded. hero.ts adds pictures, so these are global. */
-  .hero-media {
-    position: absolute;
-    inset: 0;
-    transform-origin: 50% 45%;
-    will-change: transform;
-  }
-  .hero-media :global(.hero-photo),
-  .hero-media :global(.hero-photo img) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  .hero-media :global(.hero-photo img) {
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity 0.8s ease;
-  }
-  .hero-media :global(.hero-photo img.on),
-  .hero-media :global(.hero-photo.is-static img) {
-    opacity: 1;
-  }
-
-  .edge,
-  .grain,
-  .haze,
-  .sheet,
-  .hero-scrim {
-    position: absolute;
-    pointer-events: none;
-  }
-
-  /* 2. Edge shading, sized to the screen. */
-  .edge {
-    inset: 0;
-    background: var(--edge);
-  }
-
-  /* 3. Grain: about ±5% brightness, like the prototype's. */
-  .grain {
-    inset: 0;
-    background: url('../generated/grain.webp') 0 0 / 256px;
-    mix-blend-mode: overlay;
-    opacity: 0.35;
-  }
-
-  /* 4. Haze: the fog tile masks the matched color. It holds still; only the scroll parallax moves it. */
-  .haze {
-    inset: 0;
-    mix-blend-mode: var(--haze-blend);
-    opacity: var(--haze-o);
-    will-change: transform;
-    animation: haze-in 1s ease both;
-  }
-  .hero:not([data-haze]) .haze {
-    display: none;
-  }
-  .haze i {
-    position: absolute;
-    inset: 0;
-    background: var(--haze-fill);
-    -webkit-mask: url('../generated/fog.webp') 0 0 / 1600px 100% repeat-x;
-    mask: url('../generated/fog.webp') 0 0 / 1600px 100% repeat-x;
-  }
-  @keyframes haze-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  /* 5. Bottom blur: four backdrop blurs, each masked to its band. */
-  .sheet {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 36%;
-  }
-  .sheet i {
-    position: absolute;
-    inset: 0;
-  }
-  .sheet i:nth-child(1) {
-    -webkit-backdrop-filter: blur(1px);
-    backdrop-filter: blur(1px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 50%, transparent 75%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 50%, transparent 75%);
-  }
-  .sheet i:nth-child(2) {
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 25%, #000 50%, #000 75%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 25%, #000 50%, #000 75%, transparent 100%);
-  }
-  .sheet i:nth-child(3) {
-    -webkit-backdrop-filter: blur(7px);
-    backdrop-filter: blur(7px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 50%, #000 75%);
-    mask-image: linear-gradient(180deg, transparent 50%, #000 75%);
-  }
-  .sheet i:nth-child(4) {
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 75%, #000 100%);
-    mask-image: linear-gradient(180deg, transparent 75%, #000 100%);
-  }
-
-  /* 6. Scrims: the page color fading in at the top, left and bottom. */
-  .hero-scrim {
-    inset: 0;
-    background: var(--scrim);
-  }
-
-  /* 7. Text. */
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 110px 0 120px;
-    will-change: transform, opacity;
-  }
-  .hero-name {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: clamp(56px, 7.2vw, 116px);
-    line-height: 1;
-    letter-spacing: -0.022em;
-    margin-bottom: 20px;
-  }
-  .hero-edu {
-    font-family: var(--font-serif);
-    font-size: clamp(18px, 1.42vw, 22px);
-    color: var(--text-2);
-    letter-spacing: 0.002em;
-  }
-  @media (min-width: 900px) {
-    .hero-edu {
-      white-space: nowrap;
-    }
-  }
-  .hero-foot {
-    position: absolute;
-    z-index: 2;
-    left: 0;
-    right: 0;
-    bottom: 26px;
-  }
-  .hero-foot .wrap {
-    display: flex;
-    justify-content: space-between;
+  /* The music line keeps its space from the first paint, hidden until a
+     track arrives, so it never moves the credit. */
+  .np {
+    display: inline-flex;
     align-items: center;
-    gap: 24px;
-  }
-  .credit {
+    gap: 8px;
+    min-width: 0;
+    margin-left: auto;
     font-family: var(--font-mono);
     font-size: 12.5px;
     color: var(--muted);
-  }
-</style>`} />
-
-<script>
-  import { initHero } from '../scripts/hero';
-  initHero();
-</script>
-
-<style>
-  .hero {
-    position: relative;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 640px;
-    overflow: hidden;
-    background: var(--bg);
-    isolation: isolate;
-    container-type: size;
-
-    /* Edge shading and scrims. */
-    --edge: radial-gradient(circle at 58% 48%, transparent 25cqmin, rgb(0 0 0 / 0.5) 80cqmax);
-    --scrim:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--bg) 72%, transparent) 0,
-        color-mix(in srgb, var(--bg) 45%, transparent) 60px,
-        color-mix(in srgb, var(--bg) 16%, transparent) 120px,
-        transparent 180px
-      ),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--bg) 90%, transparent) 0%,
-        color-mix(in srgb, var(--bg) 80%, transparent) 22%,
-        color-mix(in srgb, var(--bg) 56%, transparent) 40%,
-        color-mix(in srgb, var(--bg) 26%, transparent) 54%,
-        color-mix(in srgb, var(--bg) 8%, transparent) 64%,
-        transparent 74%
-      ),
-      linear-gradient(
-        0deg,
-        var(--bg) 0%,
-        color-mix(in srgb, var(--bg) 90%, transparent) 6%,
-        color-mix(in srgb, var(--bg) 66%, transparent) 13%,
-        color-mix(in srgb, var(--bg) 36%, transparent) 20%,
-        color-mix(in srgb, var(--bg) 14%, transparent) 27%,
-        color-mix(in srgb, var(--bg) 4%, transparent) 33%,
-        transparent 38%
-      );
-  }
-  /* 1. The photo, fading in once loaded. hero.ts adds pictures, so these are global. */
-  .hero-media {
-    position: absolute;
-    inset: 0;
-    transform-origin: 50% 45%;
-    will-change: transform;
-  }
-  .hero-media :global(.hero-photo),
-  .hero-media :global(.hero-photo img) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-  .hero-media :global(.hero-photo img) {
-    object-fit: cover;
+    text-decoration: none;
+    visibility: hidden;
     opacity: 0;
-    transition: opacity 0.8s ease;
+    transition: opacity 0.4s ease, visibility 0s linear 0.4s;
   }
-  .hero-media :global(.hero-photo img.on),
-  .hero-media :global(.hero-photo.is-static img) {
+  .np.on {
+    visibility: visible;
     opacity: 1;
+    transition: opacity 0.4s ease;
   }
-
-  .edge,
-  .grain,
-  .haze,
-  .sheet,
-  .hero-scrim {
-    position: absolute;
-    pointer-events: none;
+  .np:hover,
+  .np:focus-visible {
+    color: var(--text);
   }
-
-  /* 2. Edge shading, sized to the screen. */
-  .edge {
-    inset: 0;
-    background: var(--edge);
-  }
-
-  /* 3. Grain: about ±5% brightness, like the prototype's. */
-  .grain {
-    inset: 0;
-    background: url('../generated/grain.webp') 0 0 / 256px;
-    mix-blend-mode: overlay;
-    opacity: 0.35;
-  }
-
-  /* 4. Haze: the fog tile masks the matched color. It holds still; only the scroll parallax moves it. */
-  .haze {
-    inset: 0;
-    mix-blend-mode: var(--haze-blend);
-    opacity: var(--haze-o);
-    will-change: transform;
-    animation: haze-in 1s ease both;
-  }
-  .hero:not([data-haze]) .haze {
-    display: none;
-  }
-  .haze i {
-    position: absolute;
-    inset: 0;
-    background: var(--haze-fill);
-    -webkit-mask: url('../generated/fog.webp') 0 0 / 1600px 100% repeat-x;
-    mask: url('../generated/fog.webp') 0 0 / 1600px 100% repeat-x;
-  }
-  @keyframes haze-in {
-    from {
-      opacity: 0;
-    }
-  }
-
-  /* 5. Bottom blur: four backdrop blurs, each masked to its band. */
-  .sheet {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 36%;
-  }
-  .sheet i {
-    position: absolute;
-    inset: 0;
-  }
-  .sheet i:nth-child(1) {
-    -webkit-backdrop-filter: blur(1px);
-    backdrop-filter: blur(1px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 50%, transparent 75%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 50%, transparent 75%);
-  }
-  .sheet i:nth-child(2) {
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 25%, #000 50%, #000 75%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 25%, #000 50%, #000 75%, transparent 100%);
-  }
-  .sheet i:nth-child(3) {
-    -webkit-backdrop-filter: blur(7px);
-    backdrop-filter: blur(7px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 50%, #000 75%);
-    mask-image: linear-gradient(180deg, transparent 50%, #000 75%);
-  }
-  .sheet i:nth-child(4) {
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 75%, #000 100%);
-    mask-image: linear-gradient(180deg, transparent 75%, #000 100%);
-  }
-
-  /* 6. Scrims: the page color fading in at the top, left and bottom. */
-  .hero-scrim {
-    inset: 0;
-    background: var(--scrim);
-  }
-
-  /* 7. Text. */
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 110px 0 120px;
-    will-change: transform, opacity;
-  }
-  .hero-name {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: clamp(56px, 7.2vw, 116px);
-    line-height: 1;
-    letter-spacing: -0.022em;
-    margin-bottom: 20px;
-  }
-  .hero-edu {
-    font-family: var(--font-serif);
-    font-size: clamp(18px, 1.42vw, 22px);
-    color: var(--text-2);
-    letter-spacing: 0.002em;
-  }
-  @media (min-width: 900px) {
-    .hero-edu {
-      white-space: nowrap;
-    }
-  }
-  .hero-foot {
-    position: absolute;
-    z-index: 2;
-    left: 0;
-    right: 0;
-    bottom: 26px;
-  }
-  .hero-foot .wrap {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 24px;
-  }
-  .credit {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-</style>`} />
-
-<script>
-  import { initHero } from '../scripts/hero';
-  initHero();
-</script>
-
-<style>
-  .hero {
-    position: relative;
-    height: 100vh;
-    height: 100dvh;
-    min-height: 640px;
+  .np-text {
+    display: inline-block;
+    min-height: 1lh;
+    max-width: min(42ch, 46vw);
     overflow: hidden;
-    background: var(--bg);
-    isolation: isolate;
-    container-type: size;
-
-    /* Edge shading and scrims. */
-    --edge: radial-gradient(circle at 58% 48%, transparent 25cqmin, rgb(0 0 0 / 0.5) 80cqmax);
-    --scrim:
-      linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--bg) 72%, transparent) 0,
-        color-mix(in srgb, var(--bg) 45%, transparent) 60px,
-        color-mix(in srgb, var(--bg) 16%, transparent) 120px,
-        transparent 180px
-      ),
-      linear-gradient(
-        90deg,
-        color-mix(in srgb, var(--bg) 90%, transparent) 0%,
-        color-mix(in srgb, var(--bg) 80%, transparent) 22%,
-        color-mix(in srgb, var(--bg) 56%, transparent) 40%,
-        color-mix(in srgb, var(--bg) 26%, transparent) 54%,
-        color-mix(in srgb, var(--bg) 8%, transparent) 64%,
-        transparent 74%
-      ),
-      linear-gradient(
-        0deg,
-        var(--bg) 0%,
-        color-mix(in srgb, var(--bg) 90%, transparent) 6%,
-        color-mix(in srgb, var(--bg) 66%, transparent) 13%,
-        color-mix(in srgb, var(--bg) 36%, transparent) 20%,
-        color-mix(in srgb, var(--bg) 14%, transparent) 27%,
-        color-mix(in srgb, var(--bg) 4%, transparent) 33%,
-        transparent 38%
-      );
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
-  /* 1. The photo, fading in once loaded. hero.ts adds pictures, so these are global. */
-  .hero-media {
-    position: absolute;
-    inset: 0;
-    transform-origin: 50% 45%;
-    will-change: transform;
+  .np-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+    flex: none;
   }
-  .hero-media :global(.hero-photo),
-  .hero-media :global(.hero-photo img) {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+  .np-bars i {
+    width: 2px;
+    height: 12px;
+    background: var(--acc);
+    transform-origin: bottom;
+    transform: scaleY(0.45);
   }
-  .hero-media :global(.hero-photo img) {
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity 0.8s ease;
+  .np-bars i:nth-child(2) {
+    transform: scaleY(0.8);
+    animation-delay: 0.15s;
   }
-  .hero-media :global(.hero-photo img.on),
-  .hero-media :global(.hero-photo.is-static img) {
-    opacity: 1;
+  .np-bars i:nth-child(3) {
+    transform: scaleY(0.6);
+    animation-delay: 0.3s;
   }
-
-  .edge,
-  .grain,
-  .haze,
-  .sheet,
-  .hero-scrim {
-    position: absolute;
-    pointer-events: none;
+  .np-bars i:nth-child(4) {
+    transform: scaleY(0.35);
+    animation-delay: 0.45s;
   }
-
-  /* 2. Edge shading, sized to the screen. */
-  .edge {
-    inset: 0;
-    background: var(--edge);
+  .np-bars i {
+    animation-name: np-bounce;
+    animation-duration: 0.9s;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
   }
-
-  /* 3. Grain: about ±5% brightness, like the prototype's. */
-  .grain {
-    inset: 0;
-    background: url('../generated/grain.webp') 0 0 / 256px;
-    mix-blend-mode: overlay;
-    opacity: 0.35;
-  }
-
-  /* 4. Haze: the fog tile masks the matched color. It holds still; only the scroll parallax moves it. */
-  .haze {
-    inset: 0;
-    mix-blend-mode: var(--haze-blend);
-    opacity: var(--haze-o);
-    will-change: transform;
-    animation: haze-in 1s ease both;
-  }
-  .hero:not([data-haze]) .haze {
-    display: none;
-  }
-  .haze i {
-    position: absolute;
-    inset: 0;
-    background: var(--haze-fill);
-    -webkit-mask: url('../generated/fog.webp') 0 0 / 1600px 100% repeat-x;
-    mask: url('../generated/fog.webp') 0 0 / 1600px 100% repeat-x;
-  }
-  @keyframes haze-in {
+  @keyframes np-bounce {
     from {
-      opacity: 0;
+      transform: scaleY(0.3);
+    }
+    to {
+      transform: scaleY(1);
     }
   }
-
-  /* 5. Bottom blur: four backdrop blurs, each masked to its band. */
-  .sheet {
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 36%;
-  }
-  .sheet i {
-    position: absolute;
-    inset: 0;
-  }
-  .sheet i:nth-child(1) {
-    -webkit-backdrop-filter: blur(1px);
-    backdrop-filter: blur(1px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 50%, transparent 75%);
-    mask-image: linear-gradient(180deg, transparent 0%, #000 25%, #000 50%, transparent 75%);
-  }
-  .sheet i:nth-child(2) {
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 25%, #000 50%, #000 75%, transparent 100%);
-    mask-image: linear-gradient(180deg, transparent 25%, #000 50%, #000 75%, transparent 100%);
-  }
-  .sheet i:nth-child(3) {
-    -webkit-backdrop-filter: blur(7px);
-    backdrop-filter: blur(7px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 50%, #000 75%);
-    mask-image: linear-gradient(180deg, transparent 50%, #000 75%);
-  }
-  .sheet i:nth-child(4) {
-    -webkit-backdrop-filter: blur(14px);
-    backdrop-filter: blur(14px);
-    -webkit-mask-image: linear-gradient(180deg, transparent 75%, #000 100%);
-    mask-image: linear-gradient(180deg, transparent 75%, #000 100%);
-  }
-
-  /* 6. Scrims: the page color fading in at the top, left and bottom. */
-  .hero-scrim {
-    inset: 0;
-    background: var(--scrim);
-  }
-
-  /* 7. Text. */
-  .hero-content {
-    position: relative;
-    z-index: 2;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 110px 0 120px;
-    will-change: transform, opacity;
-  }
-  .hero-name {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    font-size: clamp(56px, 7.2vw, 116px);
-    line-height: 1;
-    letter-spacing: -0.022em;
-    margin-bottom: 20px;
-  }
-  .hero-edu {
-    font-family: var(--font-serif);
-    font-size: clamp(18px, 1.42vw, 22px);
-    color: var(--text-2);
-    letter-spacing: 0.002em;
-  }
-  @media (min-width: 900px) {
-    .hero-edu {
-      white-space: nowrap;
+  @media (prefers-reduced-motion: reduce) {
+    .np-bars i {
+      animation: none;
     }
   }
-  .hero-foot {
-    position: absolute;
-    z-index: 2;
-    left: 0;
-    right: 0;
-    bottom: 26px;
-  }
-  .hero-foot .wrap {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 24px;
-  }
-  .credit {
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    color: var(--muted);
+  @media (max-width: 900px) {
+    .hero-foot .wrap {
+      flex-direction: column-reverse;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .credit {
+      align-self: flex-start;
+    }
   }
   .hero-foot :global(.nojs-day) {
     display: none;

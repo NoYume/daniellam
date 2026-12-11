@@ -16,7 +16,8 @@ export interface HeroPhoto {
   height: number;
   alt: string;
   credit: string;
-  footCredit: string;
+  /** The photo's page on Unsplash, which the credit links to. */
+  source?: string;
   haze: HazeName;
   /** Where narrow screens center the photo, 0 (left) to 100 (right); unset means the middle. */
   focusX?: number;
@@ -54,7 +55,7 @@ export async function getHeroPhotos(): Promise<HeroPhoto[]> {
       height: bake.height,
       alt: data.alt,
       credit: `${data.place ? `${data.place}. ` : ''}Photo: ${data.photographer}`,
-      footCredit: `Hero photo: ${data.photographer}`,
+      source: data.source,
       haze: bake.haze,
       focusX: data.focusX,
     });

@@ -6,7 +6,7 @@ export const FIRST_PHOTO = {
   id: 'tokyo-minato',
   alt: 'Tokyo at night from above, Tokyo Tower lit among blue city lights',
   credit: 'Minato, Tokyo. Photo: Takashi Miyazaki',
-  footCredit: 'Hero photo: Takashi Miyazaki',
+  source: 'https://unsplash.com/photos/aerial-view-of-city-buildings-during-night-time-64ajtpEzlYc',
   haze: 'denim',
 };
 

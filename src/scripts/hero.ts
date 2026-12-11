@@ -20,8 +20,6 @@ export function initHero(): void {
   const describe = (photo: HeroPhoto) => {
     const credit = document.getElementById('credit');
     if (credit) credit.textContent = photo.credit;
-    const footCredit = document.getElementById('footCredit');
-    if (footCredit) footCredit.textContent = photo.footCredit;
     hero.dataset.haze = photo.haze;
     document.documentElement.dataset.hero = photo.id;
   };
