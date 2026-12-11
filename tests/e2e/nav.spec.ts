@@ -202,6 +202,17 @@ test.describe('phone menu', () => {
     expect(last.y + last.height).toBeLessThanOrEqual(340 + 0.5);
   });
 
+  test('the page behind the open menu is out of reach for screen readers', async ({ page }) => {
+    await page.goto('/');
+    await burger(page).tap();
+    await expect(page.locator('#menu')).toBeVisible();
+    const inert = (sel: string) => page.locator(sel).evaluate((el) => el.closest('[inert]') !== null);
+    for (const sel of ['.skip', 'main', 'footer']) expect(await inert(sel), sel).toBe(true);
+    expect(await inert('#menu')).toBe(false);
+    await page.keyboard.press('Escape');
+    for (const sel of ['.skip', 'main', 'footer']) expect(await inert(sel), sel).toBe(false);
+  });
+
   test('the page holds still while the menu is open', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => window.scrollTo({ top: 1200, behavior: 'instant' }));

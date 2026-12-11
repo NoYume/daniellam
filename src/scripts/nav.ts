@@ -38,8 +38,8 @@ export function initNav(): void {
   initMenu(bar);
 }
 
-// The phone menu: a panel under the bar. While it is open the page holds still,
-// Tab stays inside it, and Esc, the dimmed page or a row closes it.
+// The phone menu: a panel under the bar. While it is open the page holds still and is
+// inert (out of reach for Tab and screen readers), and Esc, the dimmed page or a row closes it.
 function initMenu(bar: HTMLElement): void {
   const button = bar.querySelector<HTMLButtonElement>('.bar-burger');
   const menu = bar.querySelector<HTMLElement>('#menu');
@@ -48,9 +48,14 @@ function initMenu(bar: HTMLElement): void {
   const links = [...menu.querySelectorAll<HTMLAnchorElement>('a')];
   const phone = matchMedia('(max-width: 900px)');
 
+  const html = document.documentElement;
   const set = (open: boolean) => {
+    // A narrow desktop window can have a scrollbar that takes up room; the lock hides it,
+    // so its width pads the page and the bar instead, and nothing shifts sideways.
+    if (open) html.style.setProperty('--scrollbar', `${innerWidth - html.clientWidth}px`);
     bar.classList.toggle('open', open);
-    document.documentElement.classList.toggle('menu-open', open);
+    html.classList.toggle('menu-open', open);
+    for (const el of document.body.children) if (el !== bar) (el as HTMLElement).inert = open;
     button.setAttribute('aria-expanded', String(open));
     button.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
   };

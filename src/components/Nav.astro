@@ -309,6 +309,12 @@ const { github, linkedin, scholar, resume } = (await getEntry('site', 'site'))!.
   html.menu-open {
     overflow: hidden;
   }
+  /* The hidden scrollbar's width (set by nav.ts; 0 on phones). */
+  html.menu-open,
+  html.menu-open .bar,
+  html.menu-open .menu {
+    padding-right: var(--scrollbar, 0px);
+  }
   @media (prefers-reduced-motion: reduce) {
     .menu,
     .menu-scrim,
