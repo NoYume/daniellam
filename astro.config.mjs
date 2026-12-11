@@ -10,6 +10,14 @@ export default defineConfig({
   integrations: [sitemap({ filter: (page) => !page.includes('/404') })],
   // Keep the spaces between inline elements (Astro 7 defaults to 'jsx').
   compressHTML: true,
+  image: {
+    service: {
+      entrypoint: 'astro/assets/services/sharp',
+      // AVIF at sharp's default effort (4) took 17 of the 18 image minutes on Cloudflare's 2 vCPUs,
+      // against a 20-minute build limit. Effort 3 encodes about 4x faster for files about 2% larger.
+      config: { avif: { effort: 3 } },
+    },
+  },
   markdown: {
     // Hyphens only: never turn -- or --- into dashes.
     processor: satteri({ features: { smartPunctuation: false } }),
