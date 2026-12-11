@@ -21,6 +21,29 @@ test.describe('phones', () => {
     expect(widths.client).toBeLessThanOrEqual(390);
   });
 
+  // Narrow Android phones are 360px wide; the first iPhone SE is 320px.
+  for (const width of [320, 360]) {
+    for (const path of ['/', '/shots/']) {
+      test(`no horizontal scroll at ${width}px on ${path}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 640 });
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+        const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }));
+        expect(widths.scroll).toBeLessThanOrEqual(widths.client);
+      });
+    }
+  }
+
+  test('experience drawings span the column, centered', async ({ page }) => {
+    await page.goto('/');
+    for (const entry of await page.locator('.ex-entry').all()) {
+      const box = (await entry.boundingBox())!;
+      const art = (await entry.locator('.entry-media').boundingBox())!;
+      expect(art.width).toBeGreaterThanOrEqual(Math.min(box.width, 560) - 1);
+      expect(Math.abs(art.x + art.width / 2 - (box.x + box.width / 2))).toBeLessThanOrEqual(1);
+    }
+  });
+
   test('each research and experience entry shows its own media', async ({ page }) => {
     await page.goto('/');
     const research = page.locator('.rs-entry .entry-media');

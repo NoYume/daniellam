@@ -147,16 +147,23 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
       min-height: auto;
       padding: 48px 0;
     }
+    /* As wide as the column, up to 560px, and centered, so the drawing's detail stays readable. */
     .entry-media {
       display: block;
-      width: min(260px, 70%);
+      width: min(560px, 100%);
       aspect-ratio: 1 / 1;
-      margin-bottom: 22px;
+      margin: 0 auto 22px;
     }
     .entry-media :global(svg) {
       display: block;
       width: 100%;
       height: 100%;
+    }
+  }
+  /* The first iPhone SE (320px): the 54px names would run past the screen. */
+  @media (max-width: 380px) {
+    .ex-co {
+      font-size: min(54px, 14.5vw);
     }
   }
 </style>

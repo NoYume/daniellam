@@ -33,3 +33,18 @@ test('shots page with the viewer open has no serious or critical axe violations'
   await expect(page.locator('#viewer[open]')).toBeVisible();
   expect(await seriousViolations(page)).toEqual([]);
 });
+
+test('the small link rows have a tap target at least 24px tall', async ({ page }) => {
+  await page.goto('/');
+  const links = page.locator('.rs-links a, .pub .links a, .pj-links a');
+  expect(await links.count()).toBeGreaterThan(0);
+  for (const link of await links.all()) {
+    await link.evaluate((a) => a.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const hit = await link.evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return [y - 11.5, y + 11.5].every((py) => document.elementFromPoint(x, py)?.closest('a') === a);
+    });
+    expect(hit, (await link.textContent()) ?? '').toBe(true);
+  }
+});

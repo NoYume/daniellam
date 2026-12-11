@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { captionText, formatWhen, photoCount } from '../../src/lib/shots';
-import { collectErrors } from './helpers';
+import { collectErrors, mockApi } from './helpers';
 import { PHOTO_COUNT, TRIPS } from './shots-data';
 
 /** A trip's article. An attribute selector, since an id may start with a digit, and `#2025-x` isn't valid CSS. */
@@ -178,6 +178,7 @@ test('keyboard focus on a cover stays on screen', async ({ page, browserName }) 
 
 test('no console errors', async ({ page }) => {
   const errors = collectErrors(page);
+  await mockApi(page);
   await page.goto('/shots/');
   await page.locator('article.trip').last().scrollIntoViewIfNeeded();
   await page.waitForLoadState('networkidle');
@@ -190,13 +191,35 @@ test('a back-to-top button shows once the trip list scrolls away, and takes the 
   await expect(button).toBeHidden();
   await page.locator('article.trip').nth(1).scrollIntoViewIfNeeded();
   await expect(button).toBeVisible();
-  // Centered at the bottom of the screen.
+  // In the bottom right corner, out of the way of the centered captions and the footer's text.
   const box = (await button.boundingBox())!;
   const view = page.viewportSize()!;
-  expect(Math.abs(box.x + box.width / 2 - view.width / 2)).toBeLessThanOrEqual(1);
+  expect(view.width - (box.x + box.width)).toBeLessThanOrEqual(40);
   expect(view.height - (box.y + box.height)).toBeLessThanOrEqual(40);
   await button.click();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(button).toBeHidden();
   await expect(page.locator('main')).toBeFocused();
+});
+
+test('the back-to-top button hides while the viewer is open', async ({ page }) => {
+  await page.goto('/shots/');
+  const button = page.getByRole('button', { name: 'Back to top' });
+  await page.locator('article.trip').nth(1).scrollIntoViewIfNeeded();
+  await expect(button).toBeVisible();
+  await page.locator('article.trip').nth(1).locator('.grid figure.card a').first().click();
+  await expect(page.locator('#viewer')).toHaveJSProperty('open', true);
+  await expect(button).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(button).toBeVisible();
+});
+
+test('at the bottom of the page the footer text sits above the back-to-top button', async ({ page }) => {
+  await page.goto('/shots/');
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  const button = page.getByRole('button', { name: 'Back to top' });
+  await expect(button).toBeVisible();
+  const b = (await button.boundingBox())!;
+  const f = (await page.locator('footer .foot-r').boundingBox())!;
+  expect(f.y + f.height).toBeLessThanOrEqual(b.y);
 });

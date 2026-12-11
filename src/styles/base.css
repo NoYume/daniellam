@@ -57,6 +57,12 @@ video {
   transform-origin: 100% 50%;
   transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* A taller tap target than the text, without moving anything: at least 24px for the small mono links. */
+.lt::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
 .lt:is(:hover, :focus-visible) {
   color: var(--hi);
   text-shadow: 0 0 1rem var(--hover-glow);
@@ -127,6 +133,12 @@ main:focus {
   font-size: clamp(52px, 6.4vw, 100px);
   line-height: 0.98;
   margin-bottom: 20px;
+}
+/* The first iPhone SE (320px): "Experience" at 52px would run past the screen. */
+@media (max-width: 380px) {
+  .sec-title {
+    font-size: min(52px, 13vw);
+  }
 }
 .sec-sub {
   font-size: 21px;

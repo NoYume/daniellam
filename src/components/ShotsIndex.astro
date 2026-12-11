@@ -7,6 +7,9 @@ interface Props {
 }
 
 const { trips } = Astro.props;
+
+// A range wraps on narrow phones only after its dash, so "September 2025 -" and "June 2026" each stay on one line.
+const whenParts = (month: string, since?: string) => formatWhen(month, since).split(' - ');
 ---
 
 <nav class="tix" aria-label="Trips">
@@ -16,7 +19,12 @@ const { trips } = Astro.props;
         <li>
           <a href={`#${id}`}>
             <span class="tix-name"><span class="u">{data.name}</span></span>
-            <time class="tix-when" datetime={data.month}>{formatWhen(data.month, data.since)}</time>
+            <time class="tix-when" datetime={data.month}>{whenParts(data.month, data.since).map((part, i, all) => (
+                <>
+                  {i > 0 && ' '}
+                  <span class="nw">{i < all.length - 1 ? `${part} -` : part}</span>
+                </>
+              ))}</time>
             <span class="tix-n">{photoCount(data.photos.length)}</span>
           </a>
         </li>
@@ -73,11 +81,19 @@ const { trips } = Astro.props;
     text-align: right;
   }
 
-  /* Phones: no count. */
+  /* Phones: no count, and a long range wraps after its dash instead of running off the screen. */
   @media (max-width: 640px) {
     .tix a {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: 20px;
       padding: 18px 0;
+    }
+    .tix-when {
+      white-space: normal;
+      text-align: right;
+    }
+    .nw {
+      white-space: nowrap;
     }
     .tix-n {
       display: none;

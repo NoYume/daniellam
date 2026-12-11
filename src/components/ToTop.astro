@@ -11,11 +11,12 @@ import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
 </script>
 
 <style>
-  /* A circle like the viewer's buttons, on the bar's frosted glass so it reads over any photo. */
+  /* A circle like the viewer's buttons, on the bar's frosted glass so it reads over any photo.
+     The bottom right corner keeps it off most captions. */
   .to-top {
     position: fixed;
-    left: 50%;
-    bottom: 20px;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: max(20px, env(safe-area-inset-bottom));
     z-index: 40;
     display: grid;
     place-items: center;
@@ -30,7 +31,7 @@ import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
     cursor: pointer;
     opacity: 0;
     visibility: hidden;
-    transform: translate(-50%, 8px);
+    transform: translateY(8px);
     transition:
       opacity 0.25s ease,
       transform 0.25s ease,
@@ -39,7 +40,7 @@ import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
   .to-top.shown {
     opacity: 1;
     visibility: visible;
-    transform: translate(-50%, 0);
+    transform: none;
     transition:
       opacity 0.25s ease,
       transform 0.25s ease;
@@ -51,7 +52,16 @@ import ArrowUp from '@phosphor-icons/core/light/arrow-up-light.svg';
   @media (prefers-reduced-motion: reduce) {
     .to-top,
     .to-top.shown {
-      transform: translate(-50%, 0);
+      transform: none;
     }
+  }
+  /* The open viewer's backdrop is see-through, so the button would show behind its arrows. */
+  :global(body:has(dialog[open])) .to-top {
+    opacity: 0;
+    visibility: hidden;
+  }
+  /* Room under the footer's text, so the button never covers it at the end of the page. */
+  :global(body:has(.to-top) footer) {
+    padding-bottom: 96px;
   }
 </style>
