@@ -144,6 +144,19 @@ const { headshot, headshotAlt, headshotCredit } = about.data;
     color: var(--hi);
     transform: translateY(-2px);
   }
+  /* Phones: each icon gets a 44px tap area, and the row shifts so the glyphs keep their place. */
+  @media (max-width: 900px) {
+    .id-icons {
+      gap: 1px;
+      margin: 10px 0 0 -9.5px;
+    }
+    .id-icons a {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+    }
+  }
   .about-lead {
     font-family: var(--font-serif);
     font-weight: 400;

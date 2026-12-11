@@ -34,6 +34,16 @@ test('shots page with the viewer open has no serious or critical axe violations'
   expect(await seriousViolations(page)).toEqual([]);
 });
 
+test('phones with the menu open have no serious or critical axe violations', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'the menu is for phones');
+  await page.goto('/');
+  await page.locator('.bar-burger').tap();
+  await expect(page.locator('#menu')).toBeVisible();
+  expect(await seriousViolations(page)).toEqual([]);
+  const widths = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+  expect(widths[0]).toBeLessThanOrEqual(widths[1]);
+});
+
 test('the small link rows have a tap target at least 24px tall', async ({ page }) => {
   await page.goto('/');
   const links = page.locator('.rs-links a, .pub .links a, .pj-links a');

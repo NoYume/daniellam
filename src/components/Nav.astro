@@ -1,4 +1,6 @@
 ---
+import { getEntry } from 'astro:content';
+
 interface Props {
   /** Show the name from the start, for pages without a hero (the 404 and Shots pages). */
   docked?: boolean;
@@ -9,6 +11,7 @@ interface Props {
 const { docked = false, current } = Astro.props;
 // Links point at the homepage, so they also work from the other pages.
 const SECTIONS = ['about', 'research', 'experience', 'projects', 'shots', 'contact'];
+const { github, linkedin, scholar, resume } = (await getEntry('site', 'site'))!.data.links;
 ---
 
 <div id="sentinel" aria-hidden="true"></div>
@@ -27,6 +30,31 @@ const SECTIONS = ['about', 'research', 'experience', 'projects', 'shots', 'conta
           )
         }
       </div>
+      <button class="bar-burger" type="button" aria-controls="menu" aria-expanded="false" aria-label="Menu">
+        <span></span><span></span>
+      </button>
+    </div>
+  </div>
+  <div class="menu-scrim" aria-hidden="true"></div>
+  <div class="menu" id="menu">
+    <ul class="menu-rows wrap">
+      {
+        SECTIONS.map((id) => (
+          <li>
+            {id === current ? (
+              <a class="is-active" href={`/${id}/`} aria-current="page">{id}</a>
+            ) : (
+              <a href={`/#${id}`}>{id}</a>
+            )}
+          </li>
+        ))
+      }
+    </ul>
+    <div class="menu-foot wrap">
+      <a href={github}>GitHub ↗</a>
+      <a href={linkedin}>LinkedIn ↗</a>
+      {scholar && <a href={scholar}>Scholar ↗</a>}
+      <a href={resume}>Résumé ↓</a>
     </div>
   </div>
 </nav>
@@ -112,10 +140,17 @@ const SECTIONS = ['about', 'research', 'experience', 'projects', 'shots', 'conta
     bottom: 3px;
   }
 
-  /* Phones (spec 9): the name stays hidden and the links scroll sideways. */
+  .bar-burger,
+  .menu,
+  .menu-scrim {
+    display: none;
+  }
+
+  /* Phones: the name after the hero on the left, and a menu button for the links.
+     Without JavaScript (no data-mode) the button can't work, so the links scroll sideways. */
   @media (max-width: 900px) {
     .bar-name {
-      display: none;
+      font-size: 21px;
     }
     .bar-right {
       flex: 1;
@@ -132,6 +167,153 @@ const SECTIONS = ['about', 'research', 'experience', 'projects', 'shots', 'conta
     }
     .bar-links::-webkit-scrollbar {
       display: none;
+    }
+    html:not([data-mode]) .bar-name {
+      display: none;
+    }
+
+    html[data-mode] .bar-links {
+      display: none;
+    }
+    html[data-mode] .bar-burger {
+      display: grid;
+      place-content: center;
+      gap: 6px;
+      width: 44px;
+      height: 44px;
+      margin-right: -11px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--text);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .bar-burger span {
+      display: block;
+      width: 22px;
+      height: 1.5px;
+      background: currentColor;
+      transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    .bar-burger[aria-expanded='true'] span:first-child {
+      transform: translateY(3.75px) rotate(45deg);
+    }
+    .bar-burger[aria-expanded='true'] span:last-child {
+      transform: translateY(-3.75px) rotate(-45deg);
+    }
+
+    /* The panel drops down under the bar, on the page's own background. */
+    html[data-mode] .menu,
+    html[data-mode] .menu-scrim {
+      display: block;
+    }
+    .menu {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      /* 100% is the bar's height (76 or 62px), the panel's containing block. */
+      max-height: calc(100dvh - 100%);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: var(--bg);
+      border-bottom: 1px solid var(--line);
+      clip-path: inset(0 0 100% 0);
+      visibility: hidden;
+      transition:
+        clip-path 0.4s cubic-bezier(0.2, 0.7, 0.2, 1),
+        visibility 0s linear 0.4s;
+    }
+    .menu-scrim {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      height: 100dvh;
+      background: rgb(0 0 0 / 0.5);
+      opacity: 0;
+      visibility: hidden;
+      touch-action: none;
+      transition:
+        opacity 0.3s ease,
+        visibility 0s linear 0.3s;
+    }
+    .bar.open .menu {
+      clip-path: inset(0 0 0 0);
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    .bar.open .menu-scrim {
+      opacity: 1;
+      visibility: visible;
+      transition-delay: 0s;
+    }
+    /* Open, the bar and the panel read as one surface, and the name always shows. */
+    .bar.open {
+      background: var(--bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      border-bottom-color: var(--line);
+    }
+    .bar.open .bar-name {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition-delay: 0s;
+    }
+    .menu-rows {
+      list-style: none;
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 16px;
+    }
+    .menu-rows a {
+      display: flex;
+      align-items: center;
+      min-height: 52px;
+      border-bottom: 1px solid var(--line);
+      color: var(--text-2);
+      transition: color 0.2s ease;
+    }
+    .menu-rows a:is(:hover, :focus-visible),
+    .menu-rows a.is-active {
+      color: var(--hi);
+    }
+    .menu-rows a.is-active {
+      text-decoration: underline;
+      text-decoration-thickness: 1px;
+      text-underline-offset: 6px;
+    }
+    .menu-foot {
+      display: flex;
+      flex-wrap: wrap;
+      column-gap: 24px;
+      padding-top: 6px;
+      padding-bottom: 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .menu-foot a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--text-2);
+    }
+    .menu-foot a:is(:hover, :focus-visible) {
+      color: var(--hi);
+    }
+  }
+  html.menu-open {
+    overflow: hidden;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu,
+    .menu-scrim,
+    .bar-burger span {
+      transition: none !important;
     }
   }
 </style>

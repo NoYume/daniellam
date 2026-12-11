@@ -1,4 +1,6 @@
 ---
+import Minus from '@phosphor-icons/core/light/minus-light.svg';
+import Plus from '@phosphor-icons/core/light/plus-light.svg';
 import { getCollection, getEntry } from 'astro:content';
 import LineArt from './LineArt.astro';
 import SectionTitle from './SectionTitle.astro';
@@ -26,11 +28,20 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
                 <span>{data.place}</span>
               </div>
               <p class="ex-desc">{data.summary}</p>
-              <ul class="ex-list">
-                {data.bullets.map((bullet) => (
-                  <li>{bullet}</li>
-                ))}
-              </ul>
+              <button class="ex-more" type="button" aria-expanded="false" aria-controls={`ex-fold-${i}`}>
+                <Plus class="ic-plus" aria-hidden="true" />
+                <Minus class="ic-minus" aria-hidden="true" />
+                Details
+              </button>
+              <div class="ex-fold" id={`ex-fold-${i}`}>
+                <div class="ex-fold-in">
+                  <ul class="ex-list">
+                    {data.bullets.map((bullet) => (
+                      <li>{bullet}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             </article>
           ))
         }
@@ -45,6 +56,16 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
 <script>
   import { initPinned } from '../scripts/pinned';
   initPinned({ entries: '.ex-entry', panel: '#exArt', key: 'art' });
+
+  // Phones fold each entry's bullets behind its Details button.
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.ex-more')) {
+    const fold = document.getElementById(button.getAttribute('aria-controls')!);
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      fold?.classList.toggle('open', open);
+    });
+  }
 </script>
 
 <style>
@@ -145,7 +166,7 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
     }
     .ex-entry {
       min-height: auto;
-      padding: 48px 0;
+      padding: 36px 0;
     }
     /* As wide as the column, up to 560px, and centered, so the drawing's detail stays readable. */
     .entry-media {
@@ -158,6 +179,71 @@ const entries = (await getCollection('experience')).sort((a, b) => a.data.order 
       display: block;
       width: 100%;
       height: 100%;
+    }
+  }
+  /* Phones with JavaScript: the bullets fold behind a Details button. Laptops, and
+     phones without JavaScript, show them all. */
+  .ex-more {
+    display: none;
+  }
+  @media (max-width: 900px) {
+    :global(html[data-mode]) .ex-more {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      align-self: flex-start;
+      min-height: 44px;
+      margin-top: -10px;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-2);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 0.2s ease;
+    }
+    .ex-more:is(:hover, :focus-visible) {
+      color: var(--hi);
+    }
+    .ex-more :global(svg) {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+    }
+    .ex-more[aria-expanded='true'] :global(.ic-plus),
+    .ex-more[aria-expanded='false'] :global(.ic-minus) {
+      display: none;
+    }
+    :global(html[data-mode]) .ex-fold {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.3s cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    :global(html[data-mode]) .ex-fold.open {
+      grid-template-rows: 1fr;
+    }
+    .ex-fold-in {
+      min-height: 0;
+      overflow: hidden;
+    }
+    :global(html[data-mode]) .ex-fold .ex-list {
+      padding-top: 6px;
+      visibility: hidden;
+      transition: visibility 0s linear 0.3s;
+    }
+    :global(html[data-mode]) .ex-fold.open .ex-list {
+      visibility: visible;
+      transition-delay: 0s;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ex-fold,
+    .ex-fold .ex-list {
+      transition: none !important;
     }
   }
   /* The first iPhone SE (320px): the 54px names would run past the screen. */

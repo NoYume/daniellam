@@ -117,6 +117,13 @@ video {
 main section {
   padding: clamp(96px, 13vh, 168px) 0;
 }
+@media (max-width: 900px) {
+  main section {
+    padding: 64px 0;
+    /* A jump lands the title clear of the 63px bar, not flush under it. */
+    scroll-margin-top: 24px;
+  }
+}
 main:focus {
   outline: none;
 }

@@ -25,7 +25,7 @@ test('an old saved light choice is ignored', async ({ page }) => {
 test('there is no theme button', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.bar-links a')).toHaveCount(6);
-  await expect(page.locator('.bar button')).toHaveCount(0);
+  await expect(page.locator('.bar button:not(.bar-burger)')).toHaveCount(0);
 });
 
 test.describe('without JavaScript', () => {

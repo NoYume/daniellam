@@ -99,3 +99,57 @@ test.describe('under forced colors', () => {
     expect(await paint('.la-base', 'stroke'), "a base stroke's color").toBe(text);
   });
 });
+
+test.describe('phones fold the bullets', () => {
+  test.beforeEach(({ isMobile }) => {
+    test.skip(!isMobile, 'laptops show every bullet');
+  });
+
+  test('each entry starts folded, with a Details button', async ({ page }) => {
+    await page.goto('/');
+    const entries = page.locator('#experience .ex-entry');
+    await expect(entries).toHaveCount(6);
+    for (const entry of await entries.all()) {
+      await expect(entry.locator('.ex-list')).toBeHidden();
+      const more = entry.locator('.ex-more');
+      await expect(more).toBeVisible();
+      await expect(more).toHaveText('Details');
+      await expect(more).toHaveAttribute('aria-expanded', 'false');
+      const id = await more.getAttribute('aria-controls');
+      expect(await entry.locator(`#${id}`).count()).toBe(1);
+      expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test('Details opens one entry and leaves the others folded', async ({ page }) => {
+    await page.goto('/');
+    const second = page.locator('#experience .ex-entry').nth(1);
+    await second.locator('.ex-more').tap();
+    await expect(second.locator('.ex-more')).toHaveAttribute('aria-expanded', 'true');
+    await expect(second.locator('.ex-list')).toBeVisible();
+    await expect(second.locator('.ex-list li').first()).toBeInViewport();
+    await expect(page.locator('#experience .ex-entry').first().locator('.ex-list')).toBeHidden();
+    await expect(page.locator('#experience .ex-entry').nth(2).locator('.ex-list')).toBeHidden();
+    await second.locator('.ex-more').tap();
+    await expect(second.locator('.ex-more')).toHaveAttribute('aria-expanded', 'false');
+    await expect(second.locator('.ex-list')).toBeHidden();
+  });
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the bullets show and there is no Details button', async ({ page }) => {
+      await page.goto('/');
+      const first = page.locator('#experience .ex-entry').first();
+      await expect(first.locator('.ex-list')).toBeVisible();
+      await expect(first.locator('.ex-more')).toBeHidden();
+    });
+  });
+});
+
+test('laptops show every bullet and no Details button', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'laptop layout');
+  await page.goto('/');
+  await expect(page.locator('#experience .ex-more:visible')).toHaveCount(0);
+  for (const list of await page.locator('#experience .ex-list').all()) await expect(list).toBeVisible();
+});

@@ -66,14 +66,28 @@ test.describe('phones', () => {
     await expect(page.locator('#exArt')).toBeHidden();
   });
 
-  test('nav links scroll sideways', async ({ page }) => {
+  test('sections pad 64px top and bottom', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.bar-name')).toBeHidden();
-    const links = await page.locator('.bar-links').evaluate((el) => ({ scroll: el.scrollWidth, client: el.clientWidth }));
-    const allVisible = await page.locator('.bar-links a').evaluateAll((as) => as.every((a) => a.getBoundingClientRect().right <= innerWidth));
-    expect(links.scroll > links.client || allVisible).toBe(true);
-    await page.locator('.bar-links a[href$="#contact"]').scrollIntoViewIfNeeded();
-    await expect(page.locator('.bar-links a[href$="#contact"]')).toBeInViewport();
+    for (const id of ['about', 'research', 'experience', 'projects', 'shots', 'contact']) {
+      const pad = await page.locator(`#${id}`).evaluate((el) => [getComputedStyle(el).paddingTop, getComputedStyle(el).paddingBottom]);
+      expect(pad, id).toEqual(['64px', '64px']);
+    }
+    await expect(page.locator('.ex-entry').first()).toHaveCSS('padding-top', '36px');
+  });
+
+  test('About icons are 44px tap targets, lined up with the column', async ({ page }) => {
+    await page.goto('/');
+    const icons = page.locator('.id-icons a');
+    expect(await icons.count()).toBeGreaterThanOrEqual(4);
+    for (const icon of await icons.all()) {
+      const box = (await icon.boundingBox())!;
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    // The first glyph still starts at the column's edge.
+    const glyph = (await icons.first().locator('svg').boundingBox())!;
+    const column = (await page.locator('#about .wrap').boundingBox())!;
+    expect(Math.abs(glyph.x - column.x)).toBeLessThanOrEqual(1);
   });
 
   test('shots row has two columns', async ({ page }) => {
