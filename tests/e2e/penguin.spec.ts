@@ -76,13 +76,17 @@ async function toFooter(page: Page): Promise<void> {
 async function toTop(page: Page): Promise<void> {
   await page.evaluate(() => window.scrollTo(0, 0));
 }
+// Linux WebKit draws no frames for about 2 s while the homepage loads, then the hop
+// takes about 1.6 s, so a slow CI runner needs more than 4 s to see the penguin start.
+const START = 10_000;
+
 // Opens the homepage, scrolls to the footer and waits for the penguin to start patrolling.
 async function patrolling(page: Page): Promise<void> {
   await mockApi(page);
   await pinRandom(page);
   await page.goto('/');
   await toFooter(page);
-  await expect(page.locator('footer .pg-actor')).toHaveAttribute('data-state', 'patrol', { timeout: 4000 });
+  await expect(page.locator('footer .pg-actor')).toHaveAttribute('data-state', 'patrol', { timeout: START });
 }
 async function boxes(page: Page) {
   const actor = (await page.locator('footer .pg-actor').boundingBox())!;
@@ -138,7 +142,7 @@ test.describe('patrol', () => {
       });
     const before = await offsets();
     await toFooter(page);
-    await expect(page.locator('footer .pg-actor')).toHaveAttribute('data-state', 'patrol', { timeout: 4000 });
+    await expect(page.locator('footer .pg-actor')).toHaveAttribute('data-state', 'patrol', { timeout: START });
     await page.waitForTimeout(2000);
     expect(await offsets()).toEqual(before);
   });
@@ -374,7 +378,7 @@ test.describe('after review', () => {
     expect(blocking).not.toContain('pg-w-all');
     await toFooter(page);
     await expect.poll(() => urls.some((u) => /penguin.*\.js/i.test(u))).toBe(true);
-    await expect(page.locator('footer .pg-actor')).toHaveAttribute('data-state', 'patrol', { timeout: 4000 });
+    await expect(page.locator('footer .pg-actor')).toHaveAttribute('data-state', 'patrol', { timeout: START });
   });
 
   test('reduced motion turned on mid-hop sends it home without errors', async ({ page }) => {
@@ -383,7 +387,7 @@ test.describe('after review', () => {
     await pinRandom(page);
     await page.goto('/');
     await toFooter(page);
-    await expect(page.locator('footer .pg-actor')).toHaveAttribute('data-state', 'hop', { timeout: 4000 });
+    await expect(page.locator('footer .pg-actor')).toHaveAttribute('data-state', 'hop', { timeout: START });
     await page.waitForTimeout(250);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForTimeout(900);
