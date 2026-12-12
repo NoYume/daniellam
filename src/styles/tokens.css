@@ -18,6 +18,7 @@
   --g3: #afc4e0;
   --pg-body: #8a9099;
   --pg-belly: #f0f1f2;
+  --pg-far: #6b7078;
   --base-op: 0.2;
   --shot-filter: grayscale(1) brightness(0.85);
   --hover-glow: rgb(255 255 255 / 0.4);
