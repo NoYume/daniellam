@@ -421,12 +421,17 @@ test.describe('after review', () => {
     test.skip(!isMobile, 'phones only');
     await patrolling(page);
     const { width } = page.viewportSize()!;
-    const x0 = (await boxes(page)).actor.x;
+    // Adds up the distance walked: on a slow runner it can reach the edge and turn back.
+    let last = (await boxes(page)).actor.x;
+    let walked = 0;
     for (let i = 0; i < 20; i++) {
       await page.setViewportSize({ width, height: i % 2 ? 760 : 700 });
       await toFooter(page);
       await page.waitForTimeout(100);
+      const x = (await boxes(page)).actor.x;
+      walked += Math.abs(x - last);
+      last = x;
     }
-    expect(Math.abs((await boxes(page)).actor.x - x0)).toBeGreaterThan(40);
+    expect(walked).toBeGreaterThan(40);
   });
 });
