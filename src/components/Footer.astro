@@ -28,6 +28,8 @@ const year = new Date().getFullYear();
         if (!e.isIntersecting) return;
         near.disconnect();
         const script = document.createElement('script');
+        // The build makes one plain script; `astro dev` serves an ES module with imports instead.
+        if (import.meta.env.DEV) script.type = 'module';
         script.src = penguinSrc;
         document.head.append(script);
       },
