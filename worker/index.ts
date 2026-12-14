@@ -2,6 +2,7 @@
 // is a static file from dist.
 import type { Env } from './env';
 import { nowPlaying } from './listenbrainz';
+import { callbackRoute, loginRoute } from './spotify-auth';
 import { readVisit, recordVisit } from './visits';
 
 // The only hosts whose visits count. Branch previews share the database, so
@@ -63,6 +64,10 @@ export async function handle(
     return nowPlayingRoute(request, env, fetcher);
   }
   if (pathname === '/api/visit') return visitRoute(request, env, now);
+  if (pathname === '/api/spotify/login' && request.method === 'GET') return loginRoute(request, env);
+  if (pathname === '/api/spotify/callback' && request.method === 'GET') {
+    return callbackRoute(request, env, fetcher, now());
+  }
   if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404);
   return env.ASSETS.fetch(request);
 }

@@ -20,6 +20,9 @@ function makeEnv(over: Partial<Env> = {}): Env {
     DB: undefined as unknown as Env['DB'],
     LISTEN_BRAINZ_API_KEY: 'test-key',
     LISTEN_BRAINZ_USER: 'NoYume',
+    SPOTIFY_CLIENT_ID: 'cid',
+    SPOTIFY_USER_ID: 'd_majoryt',
+    REMINDER_TO: 'me@example.com',
     ...over,
   };
 }

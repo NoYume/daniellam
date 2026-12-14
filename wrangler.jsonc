@@ -15,5 +15,14 @@
   // No database_id: wrangler creates the database on the first deploy and
   // reuses the bound one after that.
   "d1_databases": [{ "binding": "DB", "database_name": "daniellam-visits" }],
-  "vars": { "LISTEN_BRAINZ_USER": "NoYume" }
+  // Plain vars live here, not in the dashboard: with "vars" in this file,
+  // every deploy replaces the dashboard's plain vars. The Spotify client id is
+  // public anyway (it is in every sign-in link); SPOTIFY_CLIENT_SECRET stays a
+  // dashboard secret, which deploys never touch.
+  "vars": {
+    "LISTEN_BRAINZ_USER": "NoYume",
+    "SPOTIFY_CLIENT_ID": "baa2ae3bd21f496aaff00540e1ce751e",
+    "SPOTIFY_USER_ID": "d_majoryt",
+    "REMINDER_TO": "daniel.wingchi.lam@gmail.com"
+  }
 }
