@@ -1,7 +1,7 @@
 // Runs only for /api/* (run_worker_first in wrangler.jsonc); every other path
 // is a static file from dist.
 import type { Env } from './env';
-import { nowPlaying } from './listenbrainz';
+import { nowPlaying } from './music';
 import { callbackRoute, loginRoute } from './spotify-auth';
 import { readVisit, recordVisit } from './visits';
 
@@ -20,12 +20,12 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
 // Bun (the unit tests) has no Cache API; on Cloudflare it is caches.default.
 const edgeCache = () => (globalThis as unknown as { caches?: { default?: Cache } }).caches?.default;
 
-async function nowPlayingRoute(request: Request, env: Env, fetcher: typeof fetch): Promise<Response> {
+async function nowPlayingRoute(request: Request, env: Env, fetcher: typeof fetch, now: number): Promise<Response> {
   const cache = edgeCache();
   const key = new Request(new URL('/api/now-playing', request.url).toString());
   const hit = await cache?.match(key);
   if (hit) return hit;
-  const res = json(await nowPlaying(env, fetcher), 200, { 'Cache-Control': 'public, max-age=30' });
+  const res = json(await nowPlaying(env, fetcher, now), 200, { 'Cache-Control': 'public, max-age=30' });
   await cache?.put(key, res.clone());
   return res;
 }
@@ -61,7 +61,7 @@ export async function handle(
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/now-playing' && request.method === 'GET') {
-    return nowPlayingRoute(request, env, fetcher);
+    return nowPlayingRoute(request, env, fetcher, now());
   }
   if (pathname === '/api/visit') return visitRoute(request, env, now);
   if (pathname === '/api/spotify/login' && request.method === 'GET') return loginRoute(request, env);
