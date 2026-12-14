@@ -2,6 +2,7 @@
 // is a static file from dist.
 import type { Env } from './env';
 import { nowPlaying } from './music';
+import { daily } from './reminder';
 import { callbackRoute, loginRoute } from './spotify-auth';
 import { readVisit, recordVisit } from './visits';
 
@@ -72,4 +73,10 @@ export async function handle(
   return env.ASSETS.fetch(request);
 }
 
-export default { fetch: (request: Request, env: Env) => handle(request, env) };
+export default {
+  fetch: (request: Request, env: Env) => handle(request, env),
+  // The daily cron (wrangler.jsonc): keeps the Spotify sign-in alive and emails before it runs out.
+  scheduled: (_controller: unknown, env: Env, ctx: { waitUntil(p: Promise<unknown>): void }) => {
+    ctx.waitUntil(daily(env, fetch, Date.now()));
+  },
+};

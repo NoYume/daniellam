@@ -14,6 +14,11 @@
   },
   // No database_id: wrangler creates the database on the first deploy and
   // reuses the bound one after that.
+  // Once a day, 8 or 9 am in Austin: refresh the Spotify sign-in and email
+  // before it runs out (worker/reminder.ts).
+  "triggers": { "crons": ["0 14 * * *"] },
+  // Sends only to Daniel's verified Email Routing address, free on any plan.
+  "send_email": [{ "name": "EMAIL", "destination_address": "daniel.wingchi.lam@gmail.com" }],
   "d1_databases": [{ "binding": "DB", "database_name": "daniellam-visits" }],
   // Plain vars live here, not in the dashboard: with "vars" in this file,
   // every deploy replaces the dashboard's plain vars. The Spotify client id is
