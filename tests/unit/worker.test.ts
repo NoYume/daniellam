@@ -154,6 +154,7 @@ describe('GET /api/now-playing from Spotify', () => {
     expect(track).toMatchObject({ name: 'Love wins all', artist: 'IU', nowPlaying: true, url: 'https://open.spotify.com/track/sp1' });
     expect(track.cover.large).toBe('https://i.scdn.co/image/300');
     expect('id' in track).toBe(false);
+    expect(track.preview).toBe('https://audio-ssl.itunes.apple.com/iu.m4a');
     expect(f.calls.some((c) => c.url.includes('listenbrainz'))).toBe(false);
   });
 
@@ -169,6 +170,31 @@ describe('GET /api/now-playing from Spotify', () => {
     await updateSpotify(env.DB, { status: 'broken', broken_at: NOW });
     const res = await handle(get('/api/now-playing'), env, both().fn, () => NOW);
     expect((await res.json()).track.name).toBe('Drowning');
+  });
+
+  test('a ListenBrainz track gets its preview too, keyed by artist and title', async () => {
+    const DB = fakeD1();
+    const f = fakeFetch((url) =>
+      url.startsWith('https://itunes.apple.com/')
+        ? Response.json({ results: [{ artistName: 'WOODZ', previewUrl: 'https://audio-ssl.itunes.apple.com/w.m4a' }] })
+        : Response.json(url.includes('/playing-now') ? playingNow : latest),
+    );
+    const res = await handle(get('/api/now-playing'), makeEnv({ DB }), f.fn, () => NOW);
+    expect((await res.json()).track.preview).toBe('https://audio-ssl.itunes.apple.com/w.m4a');
+    expect(DB.db.query('SELECT key FROM previews').all()).toEqual([{ key: 'woodz|drowning' }]);
+  });
+
+  test('answers with preview null when DB is undefined', async () => {
+    const f = fakeFetch((url) =>
+      url.startsWith('https://itunes.apple.com/')
+        ? Response.json({ results: [{ artistName: 'WOODZ', previewUrl: 'https://audio-ssl.itunes.apple.com/w.m4a' }] })
+        : Response.json(url.includes('/playing-now') ? playingNow : latest),
+    );
+    const res = await handle(get('/api/now-playing'), makeEnv(), f.fn, () => NOW);
+    expect(res.status).toBe(200);
+    const { track } = await res.json();
+    expect(track.name).toBe('Drowning');
+    expect(track.preview).toBeNull();
   });
 
   test('falls back to ListenBrainz when Spotify answers 500', async () => {
