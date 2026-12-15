@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { handle } from '../../worker/index';
 import type { Env } from '../../worker/env';
+import { saveSignIn, updateSpotify } from '../../worker/spotify-store';
 import { fakeD1 } from './fake-d1';
 
 const meta = {
@@ -20,6 +21,9 @@ function makeEnv(over: Partial<Env> = {}): Env {
     DB: undefined as unknown as Env['DB'],
     LISTEN_BRAINZ_API_KEY: 'test-key',
     LISTEN_BRAINZ_USER: 'NoYume',
+    SPOTIFY_CLIENT_ID: 'cid',
+    SPOTIFY_USER_ID: 'd_majoryt',
+    REMINDER_TO: 'me@example.com',
     ...over,
   };
 }
@@ -48,7 +52,16 @@ describe('GET /api/now-playing', () => {
     expect(res.headers.get('content-type')).toContain('application/json');
     expect(res.headers.get('x-content-type-options')).toBe('nosniff');
     expect(await res.json()).toEqual({
-      track: { name: 'Drowning', artist: 'WOODZ', url: 'https://open.spotify.com/track/drowning', nowPlaying: true, playedAt: null },
+      track: {
+        name: 'Drowning',
+        artist: 'WOODZ',
+        album: '',
+        url: 'https://open.spotify.com/track/drowning',
+        cover: null,
+        preview: null,
+        nowPlaying: true,
+        playedAt: null,
+      },
     });
     expect(f.calls.map((c) => c.url)).toEqual([PLAYING_URL]);
   });
@@ -60,7 +73,10 @@ describe('GET /api/now-playing', () => {
       track: {
         name: 'Drowning',
         artist: 'WOODZ',
+        album: '',
         url: 'https://open.spotify.com/track/drowning',
+        cover: null,
+        preview: null,
         nowPlaying: false,
         playedAt: 1796953289000,
       },
@@ -101,6 +117,91 @@ describe('GET /api/now-playing', () => {
       expect(await res.json()).toEqual({ track: null });
     });
   }
+});
+
+describe('GET /api/now-playing from Spotify', () => {
+  const NOW = Date.UTC(2026, 11, 14, 12);
+  const spotifyItem = {
+    id: 'sp1',
+    name: 'Love wins all',
+    artists: [{ name: 'IU' }],
+    album: { name: 'Love wins all', images: [{ url: 'https://i.scdn.co/image/300', width: 300, height: 300 }] },
+    external_urls: { spotify: 'https://open.spotify.com/track/sp1' },
+  };
+  async function signedInEnv() {
+    const DB = fakeD1();
+    await saveSignIn(DB, { refresh_token: 'rt', access_token: 'at', access_expires: NOW + 3600_000, user_id: 'd_majoryt' }, NOW);
+    return makeEnv({ DB });
+  }
+  // Spotify playing `spotifyItem`, or answering `status`; ListenBrainz as in the tests above.
+  const both = (status = 200) =>
+    fakeFetch((url) => {
+      if (url.startsWith('https://itunes.apple.com/')) {
+        return Response.json({ results: [{ artistName: 'IU', previewUrl: 'https://audio-ssl.itunes.apple.com/iu.m4a' }] });
+      }
+      if (url.startsWith('https://api.spotify.com/')) {
+        return status === 200
+          ? Response.json({ is_playing: true, currently_playing_type: 'track', item: spotifyItem })
+          : new Response('error', { status });
+      }
+      return Response.json(url.includes('/playing-now') ? playingNow : latest);
+    });
+
+  test('answers from Spotify when signed in, without asking ListenBrainz', async () => {
+    const f = both();
+    const res = await handle(get('/api/now-playing'), await signedInEnv(), f.fn, () => NOW);
+    const { track } = await res.json();
+    expect(track).toMatchObject({ name: 'Love wins all', artist: 'IU', nowPlaying: true, url: 'https://open.spotify.com/track/sp1' });
+    expect(track.cover.large).toBe('https://i.scdn.co/image/300');
+    expect('id' in track).toBe(false);
+    expect(track.preview).toBe('https://audio-ssl.itunes.apple.com/iu.m4a');
+    expect(f.calls.some((c) => c.url.includes('listenbrainz'))).toBe(false);
+  });
+
+  test('falls back to ListenBrainz when not signed in', async () => {
+    const f = both();
+    const res = await handle(get('/api/now-playing'), makeEnv({ DB: fakeD1() }), f.fn, () => NOW);
+    expect((await res.json()).track.name).toBe('Drowning');
+    expect(f.calls.some((c) => c.url.startsWith('https://api.spotify.com/'))).toBe(false);
+  });
+
+  test('falls back to ListenBrainz when the sign-in is broken', async () => {
+    const env = await signedInEnv();
+    await updateSpotify(env.DB, { status: 'broken', broken_at: NOW });
+    const res = await handle(get('/api/now-playing'), env, both().fn, () => NOW);
+    expect((await res.json()).track.name).toBe('Drowning');
+  });
+
+  test('a ListenBrainz track gets its preview too, keyed by artist and title', async () => {
+    const DB = fakeD1();
+    const f = fakeFetch((url) =>
+      url.startsWith('https://itunes.apple.com/')
+        ? Response.json({ results: [{ artistName: 'WOODZ', previewUrl: 'https://audio-ssl.itunes.apple.com/w.m4a' }] })
+        : Response.json(url.includes('/playing-now') ? playingNow : latest),
+    );
+    const res = await handle(get('/api/now-playing'), makeEnv({ DB }), f.fn, () => NOW);
+    expect((await res.json()).track.preview).toBe('https://audio-ssl.itunes.apple.com/w.m4a');
+    expect(DB.db.query('SELECT key FROM previews').all()).toEqual([{ key: 'woodz|drowning' }]);
+  });
+
+  test('answers with preview null when DB is undefined', async () => {
+    const f = fakeFetch((url) =>
+      url.startsWith('https://itunes.apple.com/')
+        ? Response.json({ results: [{ artistName: 'WOODZ', previewUrl: 'https://audio-ssl.itunes.apple.com/w.m4a' }] })
+        : Response.json(url.includes('/playing-now') ? playingNow : latest),
+    );
+    const res = await handle(get('/api/now-playing'), makeEnv(), f.fn, () => NOW);
+    expect(res.status).toBe(200);
+    const { track } = await res.json();
+    expect(track.name).toBe('Drowning');
+    expect(track.preview).toBeNull();
+  });
+
+  test('falls back to ListenBrainz when Spotify answers 500', async () => {
+    const res = await handle(get('/api/now-playing'), await signedInEnv(), both(500).fn, () => NOW);
+    expect(res.status).toBe(200);
+    expect((await res.json()).track.name).toBe('Drowning');
+  });
 });
 
 describe('routing', () => {

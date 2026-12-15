@@ -2,8 +2,15 @@
 
 export interface Track {
   name: string;
+  /** All artists, joined with ", ". */
   artist: string;
+  /** '' when the source doesn't name the album. */
+  album: string;
   url: string;
+  /** Spotify's 300 px and 64 px cover URLs; null when the source has none. */
+  cover: { large: string; small: string } | null;
+  /** A 30-second Apple preview, or null when Apple has none. */
+  preview: string | null;
   nowPlaying: boolean;
   /** When the track was listened to, in ms; null while it is playing. */
   playedAt: number | null;

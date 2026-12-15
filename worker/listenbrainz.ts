@@ -3,7 +3,12 @@ import type { Env } from './env';
 
 type Listen = {
   listened_at?: unknown;
-  track_metadata?: { track_name?: unknown; artist_name?: unknown; additional_info?: { origin_url?: unknown } };
+  track_metadata?: {
+    track_name?: unknown;
+    artist_name?: unknown;
+    release_name?: unknown;
+    additional_info?: { origin_url?: unknown };
+  };
 };
 
 /** The first listen in a playing-now or listens body, or null for anything else. */
@@ -19,14 +24,17 @@ export function parseListens(json: unknown, playing: boolean): Track | null {
   return {
     name: m.track_name,
     artist: m.artist_name,
+    album: typeof m.release_name === 'string' ? m.release_name : '',
     url: typeof url === 'string' ? url : '',
+    cover: null,
+    preview: null,
     nowPlaying: playing,
     playedAt: !playing && Number.isFinite(at) ? at * 1000 : null,
   };
 }
 
 // Reads need no token; sending one gives the site its own rate limit.
-export async function nowPlaying(env: Env, fetcher: typeof fetch): Promise<NowPlaying> {
+export async function listenBrainzNowPlaying(env: Env, fetcher: typeof fetch): Promise<NowPlaying> {
   const base = `https://api.listenbrainz.org/1/user/${encodeURIComponent(env.LISTEN_BRAINZ_USER)}`;
   const headers: Record<string, string> = { 'User-Agent': 'daniellam-site' };
   if (env.LISTEN_BRAINZ_API_KEY) headers.Authorization = `Token ${env.LISTEN_BRAINZ_API_KEY}`;

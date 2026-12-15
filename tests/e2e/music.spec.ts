@@ -5,7 +5,10 @@ import { mockApi, pinRandom } from './helpers';
 const iu: Track = {
   name: 'Love wins all',
   artist: 'IU',
+  album: 'Love wins all',
   url: 'https://open.spotify.com/track/love-wins-all',
+  cover: null,
+  preview: null,
   nowPlaying: false,
   playedAt: 1,
 };

@@ -64,7 +64,7 @@ test.describe('in dark mode', () => {
   await expect(footer).toContainText(`Daniel Lam, ${new Date().getFullYear()}`);
   await expect(footer.locator('svg.pg')).toBeVisible();
   // Noun Project icon 1181772 (Brand Mania): the side-view silhouette over its belly and eye.
-  await expect(footer.locator('svg.pg')).toHaveAttribute('viewBox', '8.5 8.5 84 84');
+  await expect(footer.locator('svg.pg')).toHaveAttribute('viewBox', '0 0 100 100');
   expect(await footer.locator('svg.pg path').count()).toBeGreaterThanOrEqual(2);
   // The hero photo's credit sits in the hero only.
   await expect(footer).not.toContainText('Hero photo');
