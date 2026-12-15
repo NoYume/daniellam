@@ -81,8 +81,9 @@ Run these after a production deploy:
 
 ```bash
 curl -s https://www.danielwlam.com/api/now-playing    # {"track":{...}} or {"track":null}
+curl -s https://www.danielwlam.com/api/recent         # {"tracks":[...]}, up to 10
 curl -s -o /dev/null -w '%{http_code}\n' https://www.danielwlam.com/shots/   # 200
 curl -s https://www.danielwlam.com/ | grep -o '<link rel="canonical"[^>]*>'
 ```
 
-`/api/now-playing` answers from the edge cache for 30 seconds, so a change to the feed can take that long to show.
+`/api/now-playing` and `/api/recent` answer from the edge cache for 30 seconds, so a change to the feed can take that long to show.
