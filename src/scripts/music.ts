@@ -1,5 +1,5 @@
-// The hero's music line: the most recent ListenBrainz track, from the Worker's
-// /api/now-playing. Polls once a minute, and only while the tab is visible.
+// The hero's music line: Daniel's current or last song, from the Worker's /api/now-playing
+// (Spotify, or ListenBrainz when Spotify fails). Polls once a minute, and only while the tab is visible.
 import type { NowPlaying, Track } from '../lib/api-types';
 import { heroTrack } from './hero-player';
 
