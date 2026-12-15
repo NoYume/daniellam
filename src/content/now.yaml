@@ -6,6 +6,7 @@ now:
   working:
     - Buoy detection for RoboBoat 2027 with [Texas Marine Robotics](https://texasmarinerobotics.com/)
     - Damage-aware robot learning at the [RobIn Lab](https://robin-lab.cs.utexas.edu/)
+    - Personal agent workflow to prevent slop
     - This website
   learning:
     - Generalized LLMs to perceive the physical world of robotics
@@ -17,5 +18,6 @@ now:
     - K-R&B and East Asian indie
     - Street photography
     - Traveling
+    - Fashion
     - Milk tea and Teas
     - Anime, Manga, Manhwa
