@@ -17,6 +17,7 @@ const hazeCss = Object.entries(HAZE)
   .join('');
 import PlayFill from '@phosphor-icons/core/fill/play-fill.svg';
 import PauseFill from '@phosphor-icons/core/fill/pause-fill.svg';
+import X from '@phosphor-icons/core/regular/x.svg';
 ---
 
 <header class="hero" id="top">
@@ -95,6 +96,24 @@ import PauseFill from '@phosphor-icons/core/fill/pause-fill.svg';
     })();
   </script>
 </header>
+
+<!-- The docked player: once play was pressed and the music line has scrolled away
+     (hero-player.ts). Outside the hero, whose size container would pin a fixed child to it. -->
+<aside class="dock" id="dock" role="region" aria-label="Music preview">
+  <a class="dock-cover" aria-hidden="true" tabindex="-1"><img alt="" width="44" height="44" /></a>
+  <span class="dock-text">
+    <a class="dock-title"></a>
+    <span class="dock-artist"></span>
+  </span>
+  <button class="dock-play" id="dock-play" type="button" aria-label="Play a preview">
+    <PlayFill class="pp-play" width={18} height={18} aria-hidden="true" />
+    <PauseFill class="pp-pause" width={18} height={18} aria-hidden="true" />
+  </button>
+  <button class="dock-close" id="dock-close" type="button" aria-label="Close the player">
+    <X width={14} height={14} aria-hidden="true" />
+  </button>
+  <i class="dock-bar" aria-hidden="true"></i>
+</aside>
 
 <Fragment set:html={`<style>${hazeCss}</style>`} />
 
@@ -376,7 +395,8 @@ import PauseFill from '@phosphor-icons/core/fill/pause-fill.svg';
   .np-play:focus-visible {
     color: var(--text);
   }
-  .np-play svg {
+  .np-play svg,
+  .dock-play svg {
     grid-area: 1 / 1;
   }
   .pp-pause,
@@ -444,7 +464,129 @@ import PauseFill from '@phosphor-icons/core/fill/pause-fill.svg';
       animation: none;
     }
   }
+  /* The card: cover, title over artist, play/pause, the ×, and a progress line, on the
+     bar's frosted glass. It sits under the nav's layer. */
+  .dock {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 300px;
+    padding: 10px 6px 10px 10px;
+    border: 1px solid var(--line-2);
+    border-radius: 14px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--bg) 80%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    backdrop-filter: blur(14px) saturate(1.2);
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s linear 0.3s;
+  }
+  .dock.on {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .dock-cover {
+    flex: none;
+    display: block;
+    width: 44px;
+    height: 44px;
+  }
+  .dock-cover[hidden] {
+    display: none;
+  }
+  .dock-cover img {
+    display: block;
+    width: 44px;
+    height: 44px;
+    border-radius: 4px;
+  }
+  .dock-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+  }
+  .dock-title,
+  .dock-artist {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dock-title {
+    font-size: 15px;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .dock-title:hover,
+  .dock-title:focus-visible {
+    text-decoration: underline;
+  }
+  .dock-artist {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .dock-play,
+  .dock-close {
+    display: grid;
+    place-items: center;
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  .dock-play {
+    width: 44px;
+    height: 44px;
+    color: var(--text-2);
+  }
+  .dock-close {
+    width: 36px;
+    height: 36px;
+    color: var(--muted);
+  }
+  .dock-play:hover,
+  .dock-play:focus-visible,
+  .dock-close:hover,
+  .dock-close:focus-visible {
+    color: var(--text);
+  }
+  .dock-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--acc);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dock,
+    .dock.on {
+      transform: none;
+      transition-property: opacity, visibility;
+    }
+    .dock.on {
+      transition-property: opacity;
+    }
+  }
   @media (max-width: 900px) {
+    .dock {
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      width: min(300px, 100vw - 32px);
+    }
     .hero-foot .wrap {
       flex-direction: column-reverse;
       align-items: flex-end;
