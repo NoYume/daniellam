@@ -32,10 +32,24 @@ export async function translateY(page: Page, selector: string): Promise<number> 
  */
 export async function mockApi(
   page: Page,
-  opts: { track?: Track | null; nowPlayingStatus?: number; visit?: Visit; visitStatus?: number } = {},
+  opts: {
+    track?: Track | null;
+    nowPlayingStatus?: number;
+    visit?: Visit;
+    visitStatus?: number;
+    /** The log page's plays; answered as { tracks }. */
+    recent?: Track[];
+    recentStatus?: number;
+    /** Holds the /api/recent answer back this long, in ms. */
+    recentDelay?: number;
+  } = {},
 ): Promise<{ visitPosts: () => number; nowPlayingGets: () => number }> {
   let posts = 0;
   let gets = 0;
+  await page.route('**/api/recent', async (route) => {
+    if (opts.recentDelay) await new Promise((r) => setTimeout(r, opts.recentDelay));
+    return route.fulfill({ status: opts.recentStatus ?? 200, json: { tracks: opts.recent ?? [] } });
+  });
   await page.route('**/api/now-playing', (route) => {
     gets++;
     return route.fulfill({ status: opts.nowPlayingStatus ?? 200, json: { track: opts.track ?? null } });

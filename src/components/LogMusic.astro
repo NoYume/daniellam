@@ -1,0 +1,374 @@
+---
+// The log page's Recent music (spec 5.3): the frame and its footer line. The plays come from
+// /api/recent in the browser (src/scripts/log-music.ts), which builds the rows from the templates.
+import PlayFill from '@phosphor-icons/core/fill/play-fill.svg';
+import PauseFill from '@phosphor-icons/core/fill/pause-fill.svg';
+import SpotifyLogo from '../assets/spotify-logo.svg';
+---
+
+<section class="wrap lg-sec" id="music">
+  <div class="lg-side">
+    <h2 class="lg-h">Recent music</h2>
+    <p class="lg-note mono">my last 10 plays</p>
+  </div>
+  <div class="lg-body">
+    <div class="mu loading" id="mu" aria-busy="true"></div>
+    <p class="mu-foot mono">
+      previews are 30-second clips <span class="dot">·</span>
+      <SpotifyLogo class="sp-logo" role="img" aria-label="Spotify" />
+    </p>
+  </div>
+  <template id="mu-btn">
+    <PlayFill class="pp-play" aria-hidden="true" />
+    <PauseFill class="pp-pause" aria-hidden="true" />
+    <span class="pv-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  </template>
+  <template id="mu-none">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="1.5"></path>
+      <circle cx="6.5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+      <circle cx="17.5" cy="16" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+    </svg>
+  </template>
+</section>
+
+<script>
+  import { initLogMusic } from '../scripts/log-music';
+  initLogMusic();
+</script>
+
+<!-- Global, scoped by #music: the rows are built in the browser, outside Astro's scoping. -->
+<style is:global>
+  /* The height of 10 plays, held while they load so nothing below moves: nine 93px rows and
+     a hairline, the big song's 28px gap, and its cover (its text is taller on phones). */
+  #music .mu.loading {
+    min-height: calc(866px + clamp(120px, 16vw, 200px));
+  }
+  @media (max-width: 600px) {
+    #music .mu.loading {
+      min-height: 891px;
+    }
+  }
+  #music .mu-empty {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* Covers: Spotify's artwork untouched, rounded, linking to the track. */
+  #music .cv {
+    display: block;
+    flex: none;
+    width: 64px;
+    aspect-ratio: 1;
+    border-radius: 4px;
+    overflow: hidden;
+    background: var(--surface);
+  }
+  #music .cv img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #music .cv-none {
+    display: grid;
+    place-items: center;
+    color: var(--faint);
+    border: 1px solid var(--line);
+  }
+  #music .cv-none svg {
+    width: 40%;
+  }
+
+  /* The play button: a bare glyph in a 44px tap area. While its song plays it shows the
+     bars; hovering or focusing it then shows pause. */
+  #music .pl {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: color 0.2s, opacity 0.2s;
+  }
+  #music .pl:is(:hover, :focus-visible) {
+    color: var(--text);
+  }
+  #music .pl:focus-visible {
+    outline: 2px solid var(--hi);
+    outline-offset: -2px;
+  }
+  #music .pl > * {
+    grid-area: 1 / 1;
+  }
+  #music .pl svg {
+    width: 16px;
+    height: 16px;
+  }
+  #music .pp-play {
+    transform: translateX(1px);
+  }
+  #music .pl.none {
+    opacity: 0.4;
+    cursor: default;
+  }
+  #music .pp-pause,
+  #music .pv-bars,
+  #music .pl.playing .pp-play {
+    display: none;
+  }
+  #music .pl.playing .pv-bars {
+    display: inline-flex;
+  }
+  #music .pl.playing:is(:hover, :focus-visible) .pv-bars {
+    display: none;
+  }
+  #music .pl.playing:is(:hover, :focus-visible) .pp-pause {
+    display: block;
+  }
+  @media (hover: none) {
+    #music .pl.playing:hover .pv-bars {
+      display: inline-flex;
+    }
+    #music .pl.playing:hover .pp-pause {
+      display: none;
+    }
+  }
+  #music .pv-bars {
+    align-items: flex-end;
+    gap: 2px;
+    height: 14px;
+  }
+  #music .pv-bars i {
+    width: 2.5px;
+    height: 14px;
+    background: var(--acc);
+    transform-origin: bottom;
+    transform: scaleY(0.45);
+    animation: pv-bounce 0.9s ease-in-out infinite alternate;
+  }
+  #music .pv-bars i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+  #music .pv-bars i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+  #music .pv-bars i:nth-child(4) {
+    animation-delay: 0.45s;
+  }
+  /* While Web Audio drives them, preview.ts sets each bar's scale from the music. */
+  #music .pv-bars.live i {
+    animation: none;
+  }
+  @keyframes pv-bounce {
+    from {
+      transform: scaleY(0.3);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #music .pv-bars i {
+      animation: none;
+    }
+  }
+
+  /* Text */
+  #music .mu-txt {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    gap: 4px;
+  }
+  #music .mu-name {
+    font-size: 19px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #music .mu-art {
+    font-size: 15px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Text too long for its line: cut with an ellipsis, and scrolled by log-music.ts while the
+     row is hovered, has keyboard focus or plays. */
+  #music .mq.run {
+    text-overflow: clip;
+  }
+  #music .mq.run .mq-in {
+    display: inline-block;
+  }
+  #music .mu-when,
+  #music .mu-k {
+    flex: none;
+    font: 13px var(--font-mono);
+    color: var(--muted);
+  }
+  #music .mu-sp {
+    flex: none;
+    font: 13px var(--font-mono);
+    color: var(--text-2);
+  }
+  #music .pl.playing ~ .mu-txt .mu-name {
+    color: var(--acc);
+  }
+
+  /* The other nine: the button centered before the cover, between hairlines. */
+  #music .mu-row {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  #music .mu-row:first-child {
+    border-top: 1px solid var(--line);
+  }
+  #music .mu-row .pl {
+    margin-right: -20px;
+  }
+
+  /* The latest play: its four lines run from the cover's top edge to its bottom edge,
+     with the larger button on the right, centered on the cover. */
+  #music .mu-feat {
+    display: flex;
+    gap: 28px;
+    align-items: stretch;
+    margin-bottom: 28px;
+  }
+  #music .mu-feat .cv {
+    align-self: flex-start;
+    width: clamp(120px, 16vw, 200px);
+    border-radius: 8px;
+  }
+  #music .mu-feat .mu-txt {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    /* The least gap, once a long title makes the lines taller than the cover. */
+    gap: 14px;
+  }
+  #music .mu-feat :is(.mu-k, .mu-name, .mu-art, .mu-sp) {
+    text-box: trim-both cap alphabetic;
+  }
+  /* One line each, so the four lines always fit the cover. A trimmed line clips its ascenders
+     and tails at its own edges, so the padding gives them room and the margin takes it back. */
+  #music .mu-feat :is(.mu-name, .mu-art) {
+    padding-block: 0.25em;
+    margin-block: -0.25em;
+  }
+  #music .mu-feat .mu-name {
+    font-family: var(--font-serif);
+    font-size: clamp(28px, 3vw, 42px);
+    line-height: 1.1;
+  }
+  #music .mu-feat .mu-art {
+    font-size: 18px;
+  }
+  #music .mu-feat .mu-sp {
+    align-self: flex-start;
+    margin-bottom: 0.18em;
+  }
+  #music .mu-big {
+    align-self: center;
+    flex: none;
+    margin-left: auto;
+  }
+  #music .mu-big .pl {
+    width: 64px;
+    height: 64px;
+  }
+  #music .mu-big .pl svg {
+    width: 30px;
+    height: 30px;
+  }
+  #music .mu-big .pv-bars {
+    height: 28px;
+    gap: 3px;
+  }
+  #music .mu-big .pv-bars i {
+    width: 4px;
+    height: 28px;
+  }
+
+  /* The footer line starts where the rows' play triangles start. */
+  #music .mu-foot {
+    margin-top: 22px;
+    padding-left: 19px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  #music .sp-logo {
+    display: inline-block;
+    width: 70px;
+    height: auto;
+    vertical-align: -6px;
+  }
+
+  @media (max-width: 600px) {
+    #music .mu-row {
+      gap: 14px;
+    }
+    #music .mu-row .pl {
+      margin: 0 -14px 0 -10px;
+    }
+    #music .mu-row .cv {
+      width: 52px;
+    }
+    /* Hidden on phones, but still there for screen readers, and shown when it has focus. */
+    #music .mu-row {
+      position: relative;
+    }
+    #music .mu-row .mu-sp:not(:focus-visible) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    #music .mu-row .mu-sp:focus-visible {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      translate: 0 -50%;
+      padding: 6px 8px;
+      background: var(--bg);
+    }
+    #music .mu-name {
+      font-size: 17px;
+    }
+    #music .mu-feat {
+      gap: 16px;
+      align-items: flex-start;
+    }
+    #music .mu-feat .cv {
+      width: 104px;
+    }
+    #music .mu-feat .mu-txt {
+      justify-content: flex-start;
+      gap: 14px;
+    }
+    #music .mu-big .pl {
+      width: 48px;
+      height: 48px;
+    }
+    #music .mu-big .pl svg {
+      width: 22px;
+      height: 22px;
+    }
+    #music .mu-foot {
+      padding-left: 9px;
+    }
+  }
+</style>
