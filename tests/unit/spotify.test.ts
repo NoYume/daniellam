@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { D1Stmt, Env } from '../../worker/env';
 import { accessToken, refreshAccess } from '../../worker/spotify-auth';
-import { parseItem, spotifyNowPlaying } from '../../worker/spotify';
+import { parseItem, spotifyNowPlaying, spotifyRecent } from '../../worker/spotify';
 import { readSpotify, saveSignIn, updateSpotify } from '../../worker/spotify-store';
 import { fakeD1 } from './fake-d1';
 
@@ -116,6 +116,55 @@ describe('spotifyNowPlaying', () => {
   test('a 429 throws', async () => {
     const f = fakeFetch(() => new Response('slow down', { status: 429 }));
     await expect(spotifyNowPlaying('at1', f.fn)).rejects.toThrow();
+  });
+});
+
+const RECENT_10 = 'https://api.spotify.com/v1/me/player/recently-played?limit=10';
+const tenPlays = () => ({
+  items: Array.from({ length: 10 }, (_, i) => ({
+    track: { ...item, id: `id${i}`, name: `Song ${i}` },
+    played_at: new Date(Date.UTC(2026, 11, 14, 10 - i)).toISOString(),
+  })),
+});
+
+describe('spotifyRecent', () => {
+  test('a playing track comes first, then the recent plays, 10 in all', async () => {
+    const f = fakeFetch((url) =>
+      url === CURRENT ? Response.json({ is_playing: true, currently_playing_type: 'track', item }) : Response.json(tenPlays()),
+    );
+    const list = await spotifyRecent('at1', f.fn);
+    expect(list.length).toBe(10);
+    expect(list[0].nowPlaying).toBe(true);
+    expect(list[0].name).toBe('Drowning');
+    expect(list[1].name).toBe('Song 0');
+    expect(list[1].playedAt).toBe(Date.parse(tenPlays().items[0].played_at));
+    expect(f.calls.map((c) => c.url)).toEqual([CURRENT, RECENT_10]);
+  });
+
+  test('nothing playing gives the 10 recent plays', async () => {
+    const f = fakeFetch((url) => (url === CURRENT ? new Response(null, { status: 204 }) : Response.json(tenPlays())));
+    const list = await spotifyRecent('at1', f.fn);
+    expect(list.length).toBe(10);
+    expect(list.every((t) => !t.nowPlaying)).toBe(true);
+    expect(list.map((t) => t.name)).toEqual(Array.from({ length: 10 }, (_, i) => `Song ${i}`));
+  });
+
+  test('a song played twice is listed twice', async () => {
+    const twice = {
+      items: [
+        { track: item, played_at: '2026-12-14T10:00:00.000Z' },
+        { track: item, played_at: '2026-12-14T09:56:00.000Z' },
+      ],
+    };
+    const f = fakeFetch((url) => (url === CURRENT ? new Response(null, { status: 204 }) : Response.json(twice)));
+    const list = await spotifyRecent('at1', f.fn);
+    expect(list.map((t) => t.id)).toEqual(['5Qxyz', '5Qxyz']);
+    expect(list.map((t) => t.playedAt)).toEqual([Date.parse('2026-12-14T10:00:00.000Z'), Date.parse('2026-12-14T09:56:00.000Z')]);
+  });
+
+  test('a failed request throws', async () => {
+    const f = fakeFetch((url) => (url === CURRENT ? new Response(null, { status: 204 }) : new Response('slow down', { status: 429 })));
+    await expect(spotifyRecent('at1', f.fn)).rejects.toThrow();
   });
 });
 

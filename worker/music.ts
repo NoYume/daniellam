@@ -1,11 +1,11 @@
 // The hero's song: Spotify when signed in, else ListenBrainz, which Spotify
 // also feeds. A Spotify failure of any kind falls back, so the line never
 // goes blank because of the sign-in.
-import type { NowPlaying, Track } from '../src/lib/api-types';
+import type { NowPlaying, Recent, Track } from '../src/lib/api-types';
 import type { Env } from './env';
-import { listenBrainzNowPlaying } from './listenbrainz';
+import { listenBrainzNowPlaying, listenBrainzRecent } from './listenbrainz';
 import { previewsFor } from './previews';
-import { spotifyNowPlaying, type SpotifyTrack } from './spotify';
+import { spotifyNowPlaying, spotifyRecent, type SpotifyTrack } from './spotify';
 import { accessToken } from './spotify-auth';
 
 async function fromSpotify(env: Env, fetcher: typeof fetch, now: number): Promise<SpotifyTrack | null> {
@@ -31,4 +31,21 @@ export async function nowPlaying(env: Env, fetcher: typeof fetch, now: number): 
   } catch {}
   const { id: _id, ...rest } = track;
   return { track: { ...rest, preview } };
+}
+
+/** The log page's last 10 plays: Spotify when it answers with any, else ListenBrainz. */
+export async function recent(env: Env, fetcher: typeof fetch, now: number): Promise<Recent> {
+  let list: (Track & { id?: string | null })[] = [];
+  const token = await accessToken(env, fetcher, now);
+  if (token) {
+    try {
+      list = await spotifyRecent(token, fetcher);
+    } catch {}
+  }
+  if (!list.length) list = await listenBrainzRecent(env, fetcher);
+  let previews: (string | null)[] = list.map(() => null);
+  try {
+    previews = await previewsFor(env.DB, fetcher, list.map((t) => ({ key: previewKey(t), artist: t.artist, name: t.name })), now);
+  } catch {}
+  return { tracks: list.map(({ id: _id, ...t }, i) => ({ ...t, preview: previews[i] })) };
 }
