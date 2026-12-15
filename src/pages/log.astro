@@ -1,6 +1,7 @@
 ---
 import { getEntry } from 'astro:content';
 import Footer from '../components/Footer.astro';
+import LogMusic from '../components/LogMusic.astro';
 import Nav from '../components/Nav.astro';
 import SectionTitle from '../components/SectionTitle.astro';
 import Base from '../layouts/Base.astro';
@@ -45,6 +46,7 @@ const groups: [string, string[]][] = [
       </div>
     </section>
 
+    <LogMusic />
   </main>
   <Footer />
 </Base>
