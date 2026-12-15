@@ -12,6 +12,7 @@ Every word and photo on the site comes from `src/content/`. Each file has a sche
 | `projects.yaml` | Projects, newest first |
 | `hero.yaml` | The hero photos. Each visit picks one at random. |
 | `shots.yaml` | The Shots page and the photo row on the homepage, one entry per trip |
+| `now.yaml` | The log page's Now lists: working on, learning and interests |
 
 The résumé link expects the PDF at `public/daniel-lam-resume.pdf`. To update it, replace that file.
 
@@ -98,6 +99,27 @@ Add a Markdown file to `src/content/experience/` with `order`, `company`, `role`
 ## Add a project
 
 Add an entry at the top of `src/content/projects.yaml`. `years` takes `2025`, `2025-2026` or `2025-now`, and `code` is required. The list must stay newest first, and the build checks the order.
+
+## Update the Now lists
+
+The Now lists at the top of `/log/` come from `src/content/now.yaml`:
+
+```yaml
+now:
+  updated: '2026-12-15'
+  working:
+    - Buoy detection for RoboBoat 2027 with [Texas Marine Robotics](https://texasmarinerobotics.com/)
+  learning:
+    - Using agents to build physical AI
+  interests:
+    - Listening to K-R&B and East Asian indie
+```
+
+- Each list needs at least one line, and a line can't be empty. A `-` with nothing after it stops the build.
+- A line can hold links written as `[text](https://...)`, and nothing else from Markdown. Put the link on a proper noun, such as a lab, a team or a project's name.
+- Change `updated` whenever the lines change, and keep the quotes around the date. Without them, the build reads it as a date instead of text and stops.
+
+The Recent music below the lists fills itself from Spotify, so it has nothing to edit.
 
 ## Rules the build enforces
 

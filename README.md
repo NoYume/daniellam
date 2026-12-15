@@ -28,7 +28,7 @@ Content lives in `src/content`, images in `src/assets` and the Worker in `worker
 
 ## Deployment
 
-Cloudflare Workers serves the site as static files, plus a small Worker for `/api/now-playing` (Spotify, with ListenBrainz as a fallback) and `/api/visit` (the visitor count, in D1). Changes reach `dev` through pull requests, each with its own preview, and `main` deploys to production. CI runs the checks above on every push. See [Deployment](docs/deployment.md).
+Cloudflare Workers serves the site as static files, plus a small Worker for `/api/now-playing` and `/api/recent` (the hero's song and the log page's last 10 plays, from Spotify with ListenBrainz as a fallback) and `/api/visit` (the visitor count, in D1). Changes reach `dev` through pull requests, each with its own preview, and `main` deploys to production. CI runs the checks above on every push. See [Deployment](docs/deployment.md).
 
 ## Contact
 
