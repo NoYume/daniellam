@@ -1,6 +1,7 @@
 // The hero's music line: the most recent ListenBrainz track, from the Worker's
 // /api/now-playing. Polls once a minute, and only while the tab is visible.
 import type { NowPlaying, Track } from '../lib/api-types';
+import { heroTrack } from './hero-player';
 
 const EVERY = 60_000;
 
@@ -12,6 +13,7 @@ function show(el: HTMLAnchorElement, track: Track): void {
   el.removeAttribute('aria-hidden');
   el.removeAttribute('tabindex');
   el.classList.add('on');
+  heroTrack(track);
 }
 
 export function initMusic(): void {
