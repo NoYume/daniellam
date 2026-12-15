@@ -280,6 +280,34 @@ test.describe('the dock', () => {
     await expect.poll(scale).toBeLessThan(1);
   });
 
+  test('the progress line starts over after the × and for a new song', async ({ page }) => {
+    await routePreview(page);
+    let track: Track = softSpot;
+    await mockApi(page, { track });
+    await page.route('**/api/now-playing', (route) => route.fulfill({ json: { track } }));
+    await page.goto('/');
+    await expect(page.locator('.np.on')).toBeVisible();
+    await playThenScroll(page);
+    const scale = () =>
+      page.locator('.dock-bar').evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+    await expect.poll(scale, { timeout: 5000 }).toBeGreaterThan(0.02);
+    await page.locator('#dock-close').click();
+    expect(await scale()).toBe(0);
+    await scrollTop(page);
+    await button(page).click();
+    await expect(button(page)).toHaveAccessibleName('Pause Soft Spot');
+    await expect.poll(scale, { timeout: 5000 }).toBeGreaterThan(0.02);
+    track = { ...softSpot, name: 'Night Drive', artist: 'Zior Park' };
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(button(page)).toHaveAccessibleName('Play a preview of Night Drive');
+    // Read in the same task as the press, before the new song's first timeupdate.
+    const atPress = await page.evaluate(() => {
+      document.getElementById('np-play')!.click();
+      return new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.dock-bar')!).transform).a;
+    });
+    expect(atPress).toBe(0);
+  });
+
   test('the × stops it, puts it away and returns focus', async ({ page }) => {
     await routePreview(page);
     await open(page);

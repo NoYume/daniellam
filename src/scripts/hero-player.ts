@@ -37,9 +37,16 @@ function sync(): void {
   dock?.classList.toggle('on', pressed && !lineOnScreen);
 }
 
+/** Puts the card's progress line back to the start. */
+function resetProgress(): void {
+  const bar = document.querySelector<HTMLElement>('#dock .dock-bar');
+  if (bar) bar.style.transform = 'scaleX(0)';
+}
+
 function fillDock(t: Track): void {
   const dock = document.getElementById('dock');
   if (!dock) return;
+  resetProgress();
   const href = link(t);
   const cover = dock.querySelector<HTMLAnchorElement>('.dock-cover')!;
   cover.hidden = !t.cover;
@@ -95,6 +102,7 @@ export function initHeroPlayer(): void {
   document.getElementById('dock-close')?.addEventListener('click', () => {
     pressed = false;
     stop();
+    resetProgress();
     sync();
     // Back to the hero button without scrolling the visitor away from where they were.
     button.focus({ preventScroll: true });
