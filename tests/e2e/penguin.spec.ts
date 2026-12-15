@@ -150,8 +150,10 @@ test.describe('patrol', () => {
   test('it pauses off screen', async ({ page }) => {
     await patrolling(page);
     await toTop(page);
-    await page.waitForTimeout(300);
     const t = () => page.locator('footer .pg-actor').evaluate((el) => (el as HTMLElement).style.transform);
+    // In Linux WebKit the penguin can still step a fraction of a pixel well after the
+    // scroll, so wait until it has paused before checking that it stays put.
+    await expect(page.locator('footer svg.pg')).toHaveClass(/\bpaused\b/, { timeout: 10_000 });
     const before = await t();
     await page.waitForTimeout(1500);
     expect(await t()).toBe(before);
