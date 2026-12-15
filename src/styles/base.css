@@ -169,3 +169,28 @@ main:focus {
   font-size: clamp(56px, 7.4vw, 124px);
   line-height: 0.98;
 }
+/* "no preview for this song": a small note by the cursor, or beside the button from the
+   keyboard (preview.ts). Shared by the hero and the log page. */
+.pv-note {
+  position: fixed;
+  z-index: 60;
+  padding: 6px 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  backdrop-filter: blur(14px) saturate(1.2);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(calc(-100% - 12px));
+  /* Opacity only: visibility would take the live region out of the accessibility tree
+     just as its text changes. */
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.pv-note.on {
+  opacity: 1;
+}

@@ -89,7 +89,9 @@ test("sits on the credit's line on laptops, above it on phones", async ({ page, 
   const wrap = (await page.locator('.hero-foot .wrap').boundingBox())!;
   if (isMobile) {
     expect(np.y + np.height).toBeLessThanOrEqual(credit.y);
-    expect(Math.abs(np.x + np.width - (wrap.x + wrap.width))).toBeLessThanOrEqual(2);
+    // The play button ends the row now, so the row, not the line, meets the right edge.
+    const row = (await page.locator('.np-row').boundingBox())!;
+    expect(Math.abs(row.x + row.width - (wrap.x + wrap.width))).toBeLessThanOrEqual(2);
   } else {
     expect(Math.abs(np.y + np.height - (credit.y + credit.height))).toBeLessThanOrEqual(2);
   }

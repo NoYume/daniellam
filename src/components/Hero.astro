@@ -15,6 +15,8 @@ const first = photos[0]!;
 const hazeCss = Object.entries(HAZE)
   .map(([key, h]) => `.hero[data-haze='${key}']{--haze-fill:${h.fill};--haze-o:${h.opacity};--haze-blend:${h.blend}}`)
   .join('');
+import PlayFill from '@phosphor-icons/core/fill/play-fill.svg';
+import PauseFill from '@phosphor-icons/core/fill/pause-fill.svg';
 ---
 
 <header class="hero" id="top">
@@ -53,10 +55,16 @@ const hazeCss = Object.entries(HAZE)
       <noscript>
         <a class="credit lt" href={first.source}>{first.credit}</a>
       </noscript>
-      <a class="np" id="np" href="https://listenbrainz.org/user/NoYume/" aria-hidden="true" tabindex="-1">
-        <span class="np-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-        <span class="np-text"></span>
-      </a>
+      <div class="np-row">
+        <a class="np" id="np" href="https://listenbrainz.org/user/NoYume/" aria-hidden="true" tabindex="-1">
+          <span class="np-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="np-text"></span>
+        </a>
+        <button class="np-play" id="np-play" type="button" aria-label="Play a preview">
+          <PlayFill class="pp-play" width={12} height={12} aria-hidden="true" />
+          <PauseFill class="pp-pause" width={12} height={12} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   </div>
   <script is:inline>
@@ -93,7 +101,9 @@ const hazeCss = Object.entries(HAZE)
 <script>
   import { initHero } from '../scripts/hero';
   import { initMusic } from '../scripts/music';
+  import { initHeroPlayer } from '../scripts/hero-player';
   initHero();
+  initHeroPlayer();
   initMusic();
 </script>
 
@@ -301,12 +311,18 @@ const hazeCss = Object.entries(HAZE)
   }
   /* The music line keeps its space from the first paint, hidden until a
      track arrives, so it never moves the credit. */
+  .np-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    margin-left: auto;
+  }
   .np {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     min-width: 0;
-    margin-left: auto;
     font-family: var(--font-mono);
     font-size: 12.5px;
     color: var(--muted);
@@ -323,6 +339,52 @@ const hazeCss = Object.entries(HAZE)
   .np:hover,
   .np:focus-visible {
     color: var(--text);
+  }
+  /* The play button after the song: a bare glyph that holds its space from the first
+     paint, like the line, and shows with it. An invisible ::after makes the 44px tap area
+     without making the row taller. */
+  .np-play {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 12px;
+    height: 12px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    cursor: pointer;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.4s ease, visibility 0s linear 0.4s, color 0.2s ease;
+  }
+  .np-play::after {
+    content: '';
+    position: absolute;
+    inset: -16px;
+  }
+  .np.on + .np-play {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.4s ease, color 0.2s ease;
+  }
+  .np.on + .np-play.none {
+    opacity: 0.4;
+  }
+  .np-play:hover,
+  .np-play:focus-visible {
+    color: var(--text);
+  }
+  .np-play svg {
+    grid-area: 1 / 1;
+  }
+  .pp-pause,
+  .playing .pp-play {
+    display: none;
+  }
+  .playing .pp-pause {
+    display: block;
   }
   .np-text {
     display: inline-block;
@@ -364,6 +426,10 @@ const hazeCss = Object.entries(HAZE)
     animation-timing-function: ease-in-out;
     animation-iteration-count: infinite;
     animation-direction: alternate;
+  }
+  /* While a preview plays, preview.ts sets each bar's scale from the music. */
+  .np-bars.live i {
+    animation: none;
   }
   @keyframes np-bounce {
     from {
