@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { pinRandom } from './helpers';
+import { COVER_URL, PREVIEW_URL, mockApi, pinRandom, routePreview } from './helpers';
 
 /** Serious and critical axe violations, one line per failing node. */
 async function seriousViolations(page: Page): Promise<string[]> {
@@ -57,4 +57,27 @@ test('the small link rows have a tap target at least 24px tall', async ({ page }
     });
     expect(hit, (await link.textContent()) ?? '').toBe(true);
   }
+});
+
+test('homepage with the music dock shown has no serious or critical axe violations', async ({ page }) => {
+  await pinRandom(page);
+  await routePreview(page);
+  await mockApi(page, {
+    track: {
+      name: 'Soft Spot',
+      artist: 'keshi',
+      album: 'Soft Spot',
+      url: 'https://open.spotify.com/track/soft-spot',
+      cover: { large: COVER_URL, small: COVER_URL },
+      preview: PREVIEW_URL,
+      nowPlaying: false,
+      playedAt: 1,
+    },
+  });
+  await page.goto('/');
+  await page.locator('#np-play').click();
+  await page.evaluate(() => window.scrollTo({ top: innerHeight * 2, behavior: 'instant' }));
+  await expect(page.locator('#dock.on')).toBeVisible();
+  await expect(page.locator('#dock')).toHaveCSS('opacity', '1');
+  expect(await seriousViolations(page)).toEqual([]);
 });

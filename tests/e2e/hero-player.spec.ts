@@ -194,3 +194,192 @@ test.describe('no preview', () => {
     expect(preview.gets()).toBe(gets);
   });
 });
+
+test.describe('the dock', () => {
+  const dock = (page: Page) => page.locator('#dock');
+  const dockPlay = (page: Page) => page.locator('#dock-play');
+  const scrollPast = (page: Page) => page.evaluate(() => window.scrollTo({ top: innerHeight * 2, behavior: 'instant' }));
+  const scrollTop = (page: Page) => page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+
+  async function playThenScroll(page: Page): Promise<void> {
+    await button(page).click();
+    await expect(button(page)).toHaveAccessibleName('Pause Soft Spot');
+    await scrollPast(page);
+    await expect(dock(page)).toBeVisible();
+  }
+
+  test('the dock stays hidden until play is pressed', async ({ page }) => {
+    await routePreview(page);
+    await open(page);
+    await scrollPast(page);
+    await page.waitForTimeout(500);
+    await expect(dock(page)).toBeHidden();
+  });
+
+  test('after play, the dock shows once the line has scrolled away', async ({ page, isMobile }) => {
+    await routePreview(page);
+    await open(page);
+    await button(page).click();
+    await expect(button(page)).toHaveAccessibleName('Pause Soft Spot');
+    await page.waitForTimeout(300);
+    await expect(dock(page)).toBeHidden();
+    await scrollPast(page);
+    await expect(dock(page)).toBeVisible();
+    await expect(dock(page)).toHaveAccessibleName('Music preview');
+    await expect(dock(page).locator('.dock-title')).toHaveText('Soft Spot');
+    await expect(dock(page).locator('.dock-title')).toHaveAttribute('href', softSpot.url);
+    await expect(dock(page).locator('.dock-artist')).toHaveText('keshi');
+    await expect(dock(page).locator('.dock-cover img')).toHaveAttribute('src', COVER_URL);
+    await expect(dockPlay(page)).toHaveAccessibleName('Pause Soft Spot');
+    await expect(dock(page)).toHaveCSS('opacity', '1');
+    const box = (await dock(page).boundingBox())!;
+    const vw = page.viewportSize()!.width;
+    expect(Math.abs(vw - (box.x + box.width) - (isMobile ? 16 : 24))).toBeLessThanOrEqual(2);
+    if (!isMobile) expect(Math.round(box.width)).toBe(300);
+  });
+
+  test('it hides again back at the line', async ({ page }) => {
+    await routePreview(page);
+    await open(page);
+    await playThenScroll(page);
+    await scrollTop(page);
+    await expect(dock(page)).not.toHaveClass(/\bon\b/);
+  });
+
+  test('it stays while paused', async ({ page }) => {
+    await routePreview(page);
+    await open(page);
+    await playThenScroll(page);
+    await dockPlay(page).click();
+    await expect(dockPlay(page)).toHaveAccessibleName('Play a preview of Soft Spot');
+    await expect(button(page)).toHaveAccessibleName('Play a preview of Soft Spot');
+    await page.waitForTimeout(300);
+    await expect(dock(page)).toBeVisible();
+    await dockPlay(page).click();
+    await expect(dockPlay(page)).toHaveAccessibleName('Pause Soft Spot');
+  });
+
+  test('it stays after the clip ends', async ({ page }) => {
+    await routePreview(page, { seconds: 1 });
+    await open(page);
+    await playThenScroll(page);
+    await expect(dockPlay(page)).toHaveAccessibleName('Play a preview of Soft Spot', { timeout: 5000 });
+    await expect(dock(page)).toBeVisible();
+  });
+
+  test('the progress line moves', async ({ page }) => {
+    await routePreview(page);
+    await open(page);
+    await playThenScroll(page);
+    const scale = () =>
+      page.locator('.dock-bar').evaluate((el) => {
+        const t = getComputedStyle(el).transform;
+        return t === 'none' ? 1 : new DOMMatrixReadOnly(t).a;
+      });
+    await expect.poll(scale, { timeout: 5000 }).toBeGreaterThan(0);
+    await expect.poll(scale).toBeLessThan(1);
+  });
+
+  test('the × stops it, puts it away and returns focus', async ({ page }) => {
+    await routePreview(page);
+    await open(page);
+    await playThenScroll(page);
+    await expect(page.locator('#dock-close')).toHaveAccessibleName('Close the player');
+    const y = await page.evaluate(() => scrollY);
+    await page.locator('#dock-close').click();
+    await expect(dock(page)).not.toHaveClass(/\bon\b/);
+    await expect(button(page)).toBeFocused();
+    // Focus goes back without scrolling the visitor away from where they were reading
+    // (after the page's smooth scroll would have had time to move).
+    await page.waitForTimeout(800);
+    expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThanOrEqual(2);
+    await expect(button(page)).toHaveAccessibleName('Play a preview of Soft Spot');
+    await scrollTop(page);
+    await scrollPast(page);
+    await page.waitForTimeout(500);
+    await expect(dock(page)).not.toHaveClass(/\bon\b/);
+  });
+
+  test('a failed link shows no dock', async ({ page }) => {
+    await routePreview(page, { status: 404 });
+    await open(page);
+    await button(page).click();
+    await expect(button(page)).toHaveClass(/\bnone\b/);
+    await scrollPast(page);
+    await page.waitForTimeout(500);
+    await expect(dock(page)).toBeHidden();
+  });
+
+  test('a song with no cover shows the card without one', async ({ page }) => {
+    await routePreview(page);
+    await open(page, { ...softSpot, cover: null });
+    await playThenScroll(page);
+    await expect(dock(page).locator('.dock-cover')).toBeHidden();
+    await expect(dock(page).locator('.dock-title')).toHaveText('Soft Spot');
+  });
+
+  test('a new song keeps the card on the pressed one', async ({ page }) => {
+    await routePreview(page);
+    let track: Track = softSpot;
+    await mockApi(page, { track });
+    await page.route('**/api/now-playing', (route) => route.fulfill({ json: { track } }));
+    await page.goto('/');
+    await expect(page.locator('.np.on')).toBeVisible();
+    await playThenScroll(page);
+    track = { ...softSpot, name: 'Night Drive', artist: 'Zior Park', url: 'https://open.spotify.com/track/night-drive' };
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.locator('.np-text')).toHaveText('Night Drive - Zior Park');
+    await expect(button(page)).toHaveAccessibleName('Play a preview of Night Drive');
+    await expect(dock(page).locator('.dock-title')).toHaveText('Soft Spot');
+    await expect(dockPlay(page)).toHaveAccessibleName('Pause Soft Spot');
+    await scrollTop(page);
+    await button(page).click();
+    await expect(button(page)).toHaveAccessibleName('Pause Night Drive');
+    await scrollPast(page);
+    await expect(dock(page).locator('.dock-title')).toHaveText('Night Drive');
+  });
+
+  test('long names stay inside a small phone', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'a phone layout');
+    await page.setViewportSize({ width: 375, height: 667 });
+    await routePreview(page);
+    const long = 'A very long song title that goes on and on '.repeat(3).trim();
+    await open(page, { ...softSpot, name: long, artist: long });
+    await button(page).click();
+    await scrollPast(page);
+    await expect(dock(page)).toBeVisible();
+    const box = (await dock(page).boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    for (const sel of ['.dock-title', '.dock-artist']) {
+      const cut = await dock(page)
+        .locator(sel)
+        .evaluate((el) => el.scrollWidth > el.clientWidth && getComputedStyle(el).textOverflow === 'ellipsis');
+      expect(cut).toBe(true);
+    }
+  });
+
+  test('the phone menu covers the dock', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'the menu is for phones');
+    await routePreview(page);
+    await open(page);
+    await playThenScroll(page);
+    await page.locator('.bar-burger').tap();
+    await expect(page.locator('.menu')).toBeVisible();
+    const box = (await dock(page).boundingBox())!;
+    const covered = await page.evaluate(
+      ({ x, y }) => !document.elementFromPoint(x, y)?.closest('#dock'),
+      { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+    );
+    expect(covered).toBe(true);
+  });
+
+  test('reduced motion fades it without moving it', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await routePreview(page);
+    await open(page);
+    await playThenScroll(page);
+    await expect(dock(page)).toHaveCSS('transform', 'none');
+    expect(await dock(page).evaluate((el) => getComputedStyle(el).transitionProperty)).not.toContain('transform');
+  });
+});
