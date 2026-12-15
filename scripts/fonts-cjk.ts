@@ -1,4 +1,4 @@
-// Fetches Noto Serif TC 500 subset to the ten characters of the section
+// Fetches Noto Serif TC 500 subset to the twelve characters of the section
 // labels, so the page loads a few KB instead of the whole family. Noto is
 // OFL-licensed, so subsetting it is fine (unlike Zodiak and Switzer).
 // Run: bun run fonts [--force]
@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
-export const CJK_LABELS = '研究經歷作品攝影聯絡';
+export const CJK_LABELS = '研究經歷作品攝影聯絡日誌';
 
 const OUT = 'src/generated/fonts/noto-serif-tc-labels.woff2';
 // Google Fonts sends woff2 only to browsers it knows support it.

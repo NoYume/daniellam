@@ -9,8 +9,10 @@ interface Props {
 }
 
 const { docked = false, current } = Astro.props;
-// Links point at the homepage, so they also work from the other pages.
-const SECTIONS = ['about', 'research', 'experience', 'projects', 'shots', 'contact'];
+// Links point at the homepage, so they also work from the other pages. `log` is a page
+// of its own, so its link always goes there.
+const SECTIONS = ['about', 'research', 'experience', 'projects', 'shots', 'log', 'contact'];
+const href = (id: string) => (id === 'log' ? '/log/' : `/#${id}`);
 const { github, linkedin, scholar, resume } = (await getEntry('site', 'site'))!.data.links;
 ---
 
@@ -25,7 +27,7 @@ const { github, linkedin, scholar, resume } = (await getEntry('site', 'site'))!.
             id === current ? (
               <a class="lt is-active" href={`/${id}/`} aria-current="page">{id}</a>
             ) : (
-              <a class="lt" href={`/#${id}`}>{id}</a>
+              <a class="lt" href={href(id)}>{id}</a>
             ),
           )
         }
@@ -44,7 +46,7 @@ const { github, linkedin, scholar, resume } = (await getEntry('site', 'site'))!.
             {id === current ? (
               <a class="is-active" href={`/${id}/`} aria-current="page">{id}</a>
             ) : (
-              <a href={`/#${id}`}>{id}</a>
+              <a href={href(id)}>{id}</a>
             )}
           </li>
         ))

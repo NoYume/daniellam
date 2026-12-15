@@ -39,8 +39,8 @@ test('on the shots page, shots is the current link', async ({ page }) => {
   await expect(current).toHaveAttribute('href', '/shots/');
   await expect(current).toHaveClass(/\bis-active\b/);
   const others = await page.locator('.bar-links a:not([aria-current])').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
-  expect(others).toHaveLength(5);
-  for (const href of others) expect(href).toMatch(/^\/#[a-z]+$/);
+  expect(others).toHaveLength(6);
+  for (const href of others) expect(href).toMatch(/^\/(#[a-z]+|log\/)$/);
   await expect(page.locator('.bar')).toHaveClass(/\bdocked\b/);
   // Further down the page (the second trip, or the only one), the mark stays.
   await page.locator('article.trip').nth(TRIPS.length > 1 ? 1 : 0).scrollIntoViewIfNeeded();
@@ -84,12 +84,41 @@ test('the name in the bar takes focus once it shows', async ({ page }) => {
   await expect(name).toBeFocused();
 });
 
+test('log sits before contact in the bar and the menu, and links to /log/', async ({ page }) => {
+  await page.goto('/');
+  for (const list of ['.bar-links a', '#menu .menu-rows a']) {
+    const texts = await page.locator(list).allTextContents();
+    expect(texts.slice(-2)).toEqual(['log', 'contact']);
+    await expect(page.locator(list).filter({ hasText: /^log$/ })).toHaveAttribute('href', '/log/');
+  }
+});
+
+test('on the log page, log is the current link', async ({ page }) => {
+  await page.goto('/log/');
+  const current = page.locator('.bar-links a[aria-current="page"]');
+  await expect(current).toHaveText('log');
+  await expect(current).toHaveAttribute('href', '/log/');
+  await expect(current).toHaveClass(/\bis-active\b/);
+  await expect(page.locator('#menu .menu-rows a[aria-current="page"]')).toHaveText('log');
+  await expect(page.locator('.bar')).toHaveClass(/\bdocked\b/);
+});
+
+test('scrolling the homepage never marks log active', async ({ page }) => {
+  await page.goto('/');
+  const log = page.locator('.bar-links a[href="/log/"]');
+  for (const id of ['top', 'about', 'research', 'experience', 'projects', 'shots', 'contact']) {
+    await page.locator(`#${id}`).evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(150);
+    await expect(log).not.toHaveClass(/\bis-active\b/);
+  }
+});
+
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('the bar shows its six links', async ({ page }) => {
+  test('the bar shows its seven links', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.bar-links a')).toHaveCount(6);
+    await expect(page.locator('.bar-links a')).toHaveCount(7);
     for (const link of await page.locator('.bar-links a').all()) await expect(link).toBeAttached();
     await expect(page.locator('.bar-links')).toBeVisible();
     await expect(page.locator('.bar-burger')).toBeHidden();
@@ -97,11 +126,11 @@ test.describe('without JavaScript', () => {
   });
 });
 
-test('laptops keep the six links and no menu button', async ({ page, isMobile }) => {
+test('laptops keep the seven links and no menu button', async ({ page, isMobile }) => {
   test.skip(isMobile, 'laptop layout');
   await page.goto('/');
   await expect(page.locator('.bar-links')).toBeVisible();
-  await expect(page.locator('.bar-links a')).toHaveCount(6);
+  await expect(page.locator('.bar-links a')).toHaveCount(7);
   await expect(page.locator('.bar-burger')).toBeHidden();
   await expect(page.locator('#menu')).toBeHidden();
 });
@@ -125,7 +154,7 @@ test.describe('phone menu', () => {
     expect(box.height).toBeGreaterThanOrEqual(44);
   });
 
-  test('the menu opens with the six sections and the outside links', async ({ page }) => {
+  test('the menu opens with the seven links and the outside links', async ({ page }) => {
     await page.goto('/');
     await burger(page).tap();
     await expect(burger(page)).toHaveAttribute('aria-expanded', 'true');
@@ -133,7 +162,7 @@ test.describe('phone menu', () => {
     const menu = page.locator('#menu');
     await expect(menu).toBeVisible();
     const rows = menu.locator('.menu-rows a');
-    await expect(rows).toHaveText(['about', 'research', 'experience', 'projects', 'shots', 'contact']);
+    await expect(rows).toHaveText(['about', 'research', 'experience', 'projects', 'shots', 'log', 'contact']);
     await expect(menu.locator('.menu-foot a')).toHaveText([/GitHub/, /LinkedIn/, /R\u00e9sum\u00e9/]);
     await expect(rows.first()).toBeFocused();
     for (const row of await rows.all()) expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(52);

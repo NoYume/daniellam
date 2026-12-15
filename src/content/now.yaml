@@ -1,0 +1,21 @@
+# The log page's Now lists (/log/). Each line allows inline Markdown links,
+# [text](https://...), and nothing else. Put a link on a proper noun: a lab, a
+# team or a project's name. Change `updated` whenever the lines change.
+now:
+  updated: '2026-12-15'
+  working:
+    - Buoy detection for RoboBoat 2027 with [Texas Marine Robotics](https://texasmarinerobotics.com/)
+    - Damage-aware robot learning at the [RobIn Lab](https://robin-lab.cs.utexas.edu/)
+    - This website
+  learning:
+    - Generalized LLMs to perceive the physical world of robotics
+    - Agent harnesses for robotics
+    - Chinese
+    - Hosting local LLM models
+  interests:
+    - Robotics & AI
+    - K-R&B and East Asian indie
+    - Street photography
+    - Traveling
+    - Milk tea and Teas
+    - Anime, Manga, Manhwa
