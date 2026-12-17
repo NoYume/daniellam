@@ -204,6 +204,81 @@ describe('GET /api/now-playing from Spotify', () => {
   });
 });
 
+describe('GET /api/recent', () => {
+  const NOW = Date.UTC(2026, 11, 14, 12);
+  const sp = (id: string, name: string, artist: string) => ({
+    id,
+    name,
+    artists: [{ name: artist }],
+    album: { name: 'Album', images: [{ url: `https://i.scdn.co/image/${id}`, width: 300, height: 300 }] },
+    external_urls: { spotify: `https://open.spotify.com/track/${id}` },
+  });
+  const plays = {
+    items: [
+      { track: sp('a1', 'Love wins all', 'IU'), played_at: '2026-12-14T11:00:00.000Z' },
+      { track: sp('b2', 'Drowning', 'WOODZ'), played_at: '2026-12-14T10:00:00.000Z' },
+    ],
+  };
+  const lbListens = { payload: { count: 1, listens: [{ listened_at: 1796953289, track_metadata: meta }] } };
+  async function signedInEnv() {
+    const DB = fakeD1();
+    await saveSignIn(DB, { refresh_token: 'rt', access_token: 'at', access_expires: NOW + 3600_000, user_id: 'd_majoryt' }, NOW);
+    return makeEnv({ DB });
+  }
+  // Spotify answering `spotify` (or a status), ListenBrainz `lbListens`, iTunes a preview for IU only.
+  const world = (spotify: number | { current: Response | null; recent: unknown } = { current: null, recent: plays }) =>
+    fakeFetch((url) => {
+      if (url.startsWith('https://itunes.apple.com/')) {
+        return Response.json({
+          results: url.includes('IU') ? [{ artistName: 'IU', previewUrl: 'https://audio-ssl.itunes.apple.com/iu.m4a' }] : [],
+        });
+      }
+      if (url.startsWith('https://open.spotify.com/oembed')) return Response.json({ thumbnail_url: 'https://i.scdn.co/image/oembed' });
+      if (url.startsWith('https://api.spotify.com/')) {
+        if (typeof spotify === 'number') return new Response('error', { status: spotify });
+        if (url.includes('currently-playing')) return spotify.current ?? new Response(null, { status: 204 });
+        return Response.json(spotify.recent);
+      }
+      return Response.json(lbListens);
+    });
+
+  test('signed in: Spotify tracks with their previews, cached 30 s', async () => {
+    const f = world();
+    const res = await handle(get('/api/recent'), await signedInEnv(), f.fn, () => NOW);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Cache-Control')).toBe('public, max-age=30');
+    const { tracks } = (await res.json()) as { tracks: Record<string, unknown>[] };
+    expect(tracks.map((t) => t.name)).toEqual(['Love wins all', 'Drowning']);
+    expect(tracks[0].preview).toBe('https://audio-ssl.itunes.apple.com/iu.m4a');
+    expect(tracks[1].preview).toBeNull();
+    expect(tracks.some((t) => 'id' in t)).toBe(false);
+    expect(f.calls.some((c) => c.url.includes('listenbrainz'))).toBe(false);
+  });
+
+  test('not signed in: ListenBrainz', async () => {
+    const res = await handle(get('/api/recent'), makeEnv({ DB: fakeD1() }), world().fn, () => NOW);
+    const { tracks } = (await res.json()) as { tracks: { name: string; cover: unknown }[] };
+    expect(tracks.map((t) => t.name)).toEqual(['Drowning']);
+    expect(tracks[0].cover).toEqual({ large: 'https://i.scdn.co/image/oembed', small: 'https://i.scdn.co/image/oembed' });
+  });
+
+  test('Spotify fails: ListenBrainz', async () => {
+    const res = await handle(get('/api/recent'), await signedInEnv(), world(500).fn, () => NOW);
+    expect(((await res.json()) as { tracks: { name: string }[] }).tracks.map((t) => t.name)).toEqual(['Drowning']);
+  });
+
+  test('Spotify answers no plays: ListenBrainz', async () => {
+    const res = await handle(get('/api/recent'), await signedInEnv(), world({ current: null, recent: { items: [] } }).fn, () => NOW);
+    expect(((await res.json()) as { tracks: { name: string }[] }).tracks.map((t) => t.name)).toEqual(['Drowning']);
+  });
+
+  test('POST is 404', async () => {
+    const res = await handle(new Request('https://www.danielwlam.com/api/recent', { method: 'POST' }), makeEnv(), world().fn, () => NOW);
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: 'not found' });
+  });
+});
+
 describe('routing', () => {
   test('an unknown API path is a JSON 404', async () => {
     const res = await handle(get('/api/nope'), makeEnv(), fakeFetch(() => new Response()).fn);

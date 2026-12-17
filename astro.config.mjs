@@ -59,7 +59,7 @@ export default defineConfig({
       fallbacks: ['ui-monospace', 'monospace'],
     },
     {
-      // The ten label characters only; fetched by scripts/fonts-cjk.ts.
+      // The label characters only; fetched by scripts/fonts-cjk.ts.
       provider: fontProviders.local(),
       name: 'Noto Serif TC Labels',
       cssVariable: '--font-cjk',

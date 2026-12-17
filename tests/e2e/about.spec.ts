@@ -4,7 +4,17 @@ test('about shows the lead and three paragraphs', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#about h2.about-lead')).toHaveText('I work where robot learning meets production AI software.');
   await expect(page.locator('#about .about-body p')).toHaveCount(3);
-  await expect(page.locator('#about .about-body a')).toHaveAttribute('href', 'https://robin-lab.cs.utexas.edu/');
+});
+
+test('the paragraphs link the lab, Texas Marine Robotics and Texas Robotics, in order', async ({ page }) => {
+  await page.goto('/');
+  const links = page.locator('#about .about-body a');
+  await expect(links).toHaveText(['Robotic Interactive Intelligence Lab', 'Texas Marine Robotics', 'Texas Robotics']);
+  expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual([
+    'https://robin-lab.cs.utexas.edu/',
+    'https://texasmarinerobotics.com/',
+    'https://robotics.utexas.edu/',
+  ]);
 });
 
 test('icon links are labeled and point to the right places', async ({ page }) => {

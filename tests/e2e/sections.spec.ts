@@ -7,9 +7,16 @@ test('shots are grayscale until hover', async ({ page, isMobile }) => {
   await page.goto('/');
   const shot = page.locator('#shots .shot').first();
   await shot.scrollIntoViewIfNeeded();
-  await expect(shot.locator('img')).toHaveCSS('filter', /grayscale\(1\)/);
-  await shot.hover();
-  await expect(shot.locator('img')).toHaveCSS('filter', 'none');
+  const img = shot.locator('img');
+  // Linux WebKit sometimes stops drawing frames, which stalls the 0.5 s fade partway,
+  // and sometimes misses the first hover. Without the fade the color changes at once,
+  // and the hover is tried again until it lands.
+  await page.addStyleTag({ content: '#shots .shot img { transition: none !important; }' });
+  await expect(img).toHaveCSS('filter', /grayscale\(1\)/);
+  await expect(async () => {
+    await shot.hover();
+    await expect(img).toHaveCSS('filter', 'none', { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 });
 
 test('shots turn to color in the middle on touch', async ({ page, isMobile }) => {

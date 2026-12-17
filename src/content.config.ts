@@ -160,4 +160,16 @@ const shots = defineCollection({
     }),
 });
 
-export const collections = { site, about, recent, hero, research, experience, projects, shots };
+// The log page's Now lists: one entry, `now`, with three lists of lines (src/lib/now.ts reads their links).
+const line = z.array(z.string().min(1)).min(1);
+const now = defineCollection({
+  loader: file('src/content/now.yaml'),
+  schema: z.object({
+    updated: z.coerce.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    working: line,
+    learning: line,
+    interests: line,
+  }),
+});
+
+export const collections = { site, about, recent, hero, research, experience, projects, shots, now };

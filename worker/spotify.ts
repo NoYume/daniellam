@@ -73,3 +73,25 @@ export async function spotifyNowPlaying(token: string, fetcher: typeof fetch): P
   const at = Date.parse(str(play?.played_at));
   return play ? parseItem(play.track, false, Number.isFinite(at) ? at : null) : null;
 }
+
+/** The song playing now (if any), then the recent plays, newest first: 10 in all. Throws on any failed request. */
+export async function spotifyRecent(token: string, fetcher: typeof fetch): Promise<SpotifyTrack[]> {
+  const out: SpotifyTrack[] = [];
+  const current = await get(token, fetcher, 'currently-playing');
+  if (current.status !== 204) {
+    const body = (await current.json()) as { is_playing?: unknown; currently_playing_type?: unknown; item?: unknown };
+    if (body.is_playing === true && body.currently_playing_type === 'track') {
+      const track = parseItem(body.item, true, null);
+      if (track) out.push(track);
+    }
+  }
+  const recent = (await (await get(token, fetcher, 'recently-played?limit=10')).json()) as {
+    items?: { track?: unknown; played_at?: unknown }[];
+  };
+  for (const play of Array.isArray(recent.items) ? recent.items : []) {
+    const at = Date.parse(str(play?.played_at));
+    const track = parseItem(play?.track, false, Number.isFinite(at) ? at : null);
+    if (track) out.push(track);
+  }
+  return out.slice(0, 10);
+}

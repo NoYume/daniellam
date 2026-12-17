@@ -1,0 +1,152 @@
+---
+import { getEntry } from 'astro:content';
+import Footer from '../components/Footer.astro';
+import LogMusic from '../components/LogMusic.astro';
+import Nav from '../components/Nav.astro';
+import SectionTitle from '../components/SectionTitle.astro';
+import Base from '../layouts/Base.astro';
+import { inlineLinks } from '../lib/now';
+
+const site = (await getEntry('site', 'site'))!.data;
+const now = (await getEntry('now', 'now'))!.data;
+const SUB = "What I'm working on, listening to and learning, plus notes on what I learned along the way.";
+const groups: [string, string[]][] = [
+  ['working on', now.working],
+  ['learning', now.learning],
+  ['interests', now.interests],
+];
+---
+
+<Base title={`Log · ${site.name}`} description={SUB}>
+  <Nav docked current="log" />
+  <main id="main" tabindex="-1" class="lg">
+    <header class="wrap lg-head">
+      <SectionTitle zh="日誌" title="Log" level={1} />
+      <p class="sec-sub">{SUB}</p>
+    </header>
+
+    <section class="wrap lg-sec" id="now">
+      <div class="lg-side">
+        <h2 class="lg-h">Now</h2>
+        <p class="lg-note mono">updated {now.updated}</p>
+      </div>
+      <div class="lg-body lg-now">
+        {
+          groups.map(([label, lines]) => (
+            <div>
+              <h3 class="lg-now-h">{label}</h3>
+              <ul>
+                {lines.map((line) => (
+                  <li>{inlineLinks(line).map((part) => (typeof part === 'string' ? part : <a href={part.href}>{part.text}</a>))}</li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <LogMusic />
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  /* The title starts below the bar's 76px, as on the Shots page. */
+  .lg-head {
+    padding-top: calc(76px + clamp(56px, 8vw, 120px));
+  }
+  .lg-head .sec-sub {
+    margin-bottom: 0;
+  }
+  /* Global: the Recent music section (LogMusic.astro) shares these. */
+  :global(.lg-sec) {
+    border-top: 1px solid var(--line);
+  }
+  @media (min-width: 901px) {
+    :global(.lg-sec) {
+      display: grid;
+      grid-template-columns: minmax(220px, 4fr) 8fr;
+      gap: 48px;
+    }
+    /* A grid column grows to its content by default; a long one-line title must not widen it. */
+    :global(.lg-body) {
+      min-width: 0;
+    }
+    :global(.lg-side) {
+      position: sticky;
+      top: 110px;
+      align-self: start;
+    }
+  }
+  @media (max-width: 900px) {
+    :global(.lg-side) {
+      margin-bottom: 32px;
+    }
+  }
+  :global(.lg-h) {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(40px, 4.2vw, 64px);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+  }
+  :global(.lg-note) {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .lg-now {
+    display: grid;
+    gap: 36px;
+  }
+  .lg-now-h {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    margin: 0 0 16px;
+  }
+  .lg-now ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .lg-now li {
+    position: relative;
+    padding-left: 22px;
+    font-size: 21px;
+    line-height: 1.45;
+    color: var(--text-2);
+  }
+  .lg-now li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.68em;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--acc);
+  }
+  /* A link inside a sentence, as in About: ivory over a gray underline that turns ivory. */
+  .lg-now a {
+    color: var(--text);
+    border-bottom: 1px solid var(--line-2);
+    transition: border-color 0.18s;
+  }
+  .lg-now a:is(:hover, :focus-visible) {
+    border-color: var(--text);
+  }
+  @media (max-width: 600px) {
+    .lg-now-h {
+      font-size: 26px;
+    }
+  }
+</style>

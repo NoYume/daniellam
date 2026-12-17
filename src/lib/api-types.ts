@@ -20,6 +20,11 @@ export interface NowPlaying {
   track: Track | null;
 }
 
+/** The log page's last 10 plays, the song playing now first. */
+export interface Recent {
+  tracks: Track[];
+}
+
 export interface Previous {
   city: string | null;
   country: string | null;
