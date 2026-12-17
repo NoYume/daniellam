@@ -22,7 +22,7 @@ flowchart LR
 4. Merge with rebase. `dev` accepts only rebase merges, and auto-merge (`gh pr merge <n> --auto --rebase`) waits for the checks.
 5. Daniel merges `dev` into `main`. Workers Builds then deploys production.
 
-The risk gate flags a pull request that touches CI, dependencies, build, deploy or test config, deletes tests, changes more than 100 files, or changes more than 2,000 lines with lockfiles left out. When none of those rules flags it, a classifier reads the diff and flags a sensitive change, such as one to login, user data or credentials. A flagged pull request gets the `awaiting-owner` label and a comment that lists the reasons.
+The risk gate flags a pull request that touches CI, dependencies, build, deploy or test config, deletes tests, changes more than 100 files, or changes more than 2,000 lines with lockfiles left out. When none of those rules flags it, a classifier reads the diff and flags a sensitive change, such as one to login, user data or credentials. The gate also flags a pull request that carries the `needs-review` label or targets `main`, and every pull request while auto-merge is paused for the repo. A flagged pull request gets the `awaiting-owner` label and a comment that lists the reasons.
 
 A pull request into `dev` also needs two sections in its description, `## Verification` with a `Level:` line and `## How to undo`. Without them the gate blocks it until the author adds them.
 
