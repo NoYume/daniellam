@@ -72,6 +72,6 @@ To reproduce a failure on Linux, run the tests in Playwright's Docker image, `mc
 
 1. Run `bun update`, or `bun add <package>@<version>` for one package.
 2. Run every CI command: `bun run check`, `bun run test`, `bun run e2e`, `bunx lhci autorun`.
-3. Open a pull request. A change to `package.json` or `bun.lock` gets the `needs-review` label and waits for the owner's `approved` label.
+3. Open a pull request. A change to `package.json` or `bun.lock` gets the `awaiting-owner` label and waits for the owner's sign-off.
 
 If `@playwright/test` changes version, also update the browsers with `bunx playwright install chromium webkit`.
