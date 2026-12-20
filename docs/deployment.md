@@ -17,12 +17,16 @@ flowchart LR
 2. Open a pull request into `dev`. Three checks must pass:
    - `test` (`.github/workflows/ci.yml`) runs `bun run check`, `bun run test`, `bun run e2e` and `bunx lhci autorun`.
    - `review` (`.github/workflows/review.yml`) has Claude review the diff and post its findings as inline threads.
-   - `risk-gate` (`.github/workflows/risk-gate.yml`) holds a risky pull request until the owner adds the `approved` label.
+   - `risk-gate` (`.github/workflows/risk-gate.yml`) holds a flagged pull request until the owner signs off, with `/signoff-agent-pr <n>` in Claude Code or the `approved` label on GitHub.
 3. Resolve every review thread. The `dev` ruleset requires it.
 4. Merge with rebase. `dev` accepts only rebase merges, and auto-merge (`gh pr merge <n> --auto --rebase`) waits for the checks.
 5. Daniel merges `dev` into `main`. Workers Builds then deploys production.
 
-The risk gate holds a pull request that touches CI, dependencies, build, deploy or test config, deletes tests, or changes more than 400 lines. It adds the `needs-review` label. A new push removes `approved`, so each approval covers the code the owner saw.
+The risk gate flags a pull request that touches CI, dependencies, build, deploy or test config, deletes tests, changes more than 100 files, or changes more than 2,000 lines with lockfiles left out. When none of those rules flags it, a classifier reads the diff and flags a sensitive change, such as one to login, user data or credentials. The gate also flags a pull request that carries the `needs-review` label or targets `main`, and every pull request while auto-merge is paused for the repo. A flagged pull request gets the `awaiting-owner` label and a comment that lists the reasons.
+
+A pull request into `dev` also needs two sections in its description, `## Verification` with a `Level:` line and `## How to undo`. Without them the gate blocks it until the author adds them.
+
+A sign-off covers the files the owner saw. It stays through a rebase and through a push whose changed files flag nothing. A push that brings a new flag drops it, and the owner signs off again.
 
 ## Hosts
 

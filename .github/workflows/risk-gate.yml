@@ -4,10 +4,11 @@ name: Risk gate
 #
 # The rules are the scripts in .github/agent-gate/: a PR is flagged by its paths, size, deleted tests,
 # the needs-review label, a missing proof section and a classifier's answer, and a flagged PR waits for
-# the owner. The classifier is a model asked one question about the change, through Anthropic's official
-# action. The gate sets the awaiting-owner label and drops approved when a sign-off no longer holds, and
-# the check passes only when the PR can merge.
-# AGENT_AUTOMERGE set to "off" pauses auto-merge. AGENT_GATE_MODEL names the classifier's model.
+# the owner. The classifier is a model asked two questions about the change, through Anthropic's
+# official action: is it sensitive, and does it make a lasting decision? The gate sets the
+# awaiting-owner label and drops approved when a sign-off no longer holds, and the check passes only
+# when the PR can merge.
+# AGENT_AUTOMERGE pauses auto-merge unless it is unset, empty or "on". AGENT_GATE_MODEL names the classifier's model.
 #
 # GitHub runs a pull_request_target workflow from the default branch, whatever branch the PR
 # targets. So this file and the scripts are the ones on main, and a change to them decides nothing
@@ -17,55 +18,104 @@ name: Risk gate
 # 10-minute limit, so a sign-off's record is stored before a later push is judged. A run still
 # waiting can be replaced by a newer one. Then a sign-off that was not recorded is dropped, and the
 # owner adds the label again.
+# The check is named after the PR's base branch, risk-gate (dev) or risk-gate (main), so a pass for
+# one base never counts for another. Each branch's ruleset requires its own name.
+# The verdict a ruleset trusts is a second check, risk-gate verdict (dev) or risk-gate verdict (main),
+# written by the gate's GitHub App. Only the app can write a check under its name, so a workflow in a
+# PR can't forge one. Both jobs run in the agent-verdict environment, which holds the app's key and
+# only serves the default branch. The app's token writes the checks and the comment and reads the PR.
+# The workflow's own token changes the labels, so a label change by the gate starts no new run.
+# Every run reports both names, through two jobs. The dev job, risk-gate (dev), judges a PR into any
+# branch but the default branch. The default job, named after the default branch, judges a PR into
+# the default branch. In each job the first step fails when the PR's base belongs to the other job,
+# so that job's name is red and its gate steps don't run. Both names are written on every run so that no
+# name keeps a pass from an earlier base: a PR moved from dev to main and back gets a new
+# risk-gate (dev) on its head commit. No job is ever skipped, because GitHub counts a skipped
+# required check as passed. The gate steps are the same in both jobs, written out twice.
 
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
 
-permissions:
-  contents: read
-  issues: write
-  pull-requests: write
+# The workflow's own token gets its permissions in each job.
+permissions: {}
 
 concurrency:
   group: risk-gate-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
-  risk-gate:
-    runs-on: ubuntu-latest
+  dev:
+    name: risk-gate (dev)
+    # ubuntu-latest when this job runs the gate, else the 1-core ubuntu-slim, where only the first step runs.
+    runs-on: ${{ github.event.pull_request.base.ref != github.event.repository.default_branch && 'ubuntu-latest' || 'ubuntu-slim' }}
     timeout-minutes: 10
+    environment: agent-verdict
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     steps:
+      # A PR into the default branch is judged by the default job.
+      - name: Check the PR's base
+        if: github.event.pull_request.base.ref == github.event.repository.default_branch
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          printf 'This PR is into `%s`. Its verdict is under `risk-gate (%s)`.\n' "$BASE" "$BASE"
+          exit 1
+
       # The default branch, and only the gate's scripts. Nothing from the PR.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: .github/agent-gate
           persist-credentials: false
 
+      # Trades the app's key for a token that lasts one hour and can do four things in this repo. The
+      # step also reports the app's slug, which is how the gate tells the app's checks and comment from
+      # anyone else's.
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AGENT_APP_KEY }}
+          permission-checks: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-contents: read
+
       # The gate runs in three steps. The classifier is Anthropic's own base action, so the gate doesn't
       # download or run the model CLI itself. The steps share a folder in the runner's temp folder.
       #
-      # 1. prepare reads the PR once and runs the rules. When they ask for the classifier it writes the
-      #    prompt and the flags. It has no model token. A failure here makes the job red.
+      # 1. prepare reads the PR once, starts the app's verdict check and runs the rules. When they ask
+      #    for the classifier it writes the prompt and the flags. It has no model token. A failure here
+      #    makes the job red.
       - name: Prepare the gate
         id: prepare
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GATE_APP_SLUG: ${{ steps.app.outputs.app-slug }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           AGENT_AUTOMERGE: ${{ vars.AGENT_AUTOMERGE }}
-          # Provisional until the owner records the model to use.
+          # The model the classifier runs on. The repo variable picks it; unset, it is claude-sonnet-5-5.
           AGENT_GATE_MODEL: ${{ vars.AGENT_GATE_MODEL || 'claude-sonnet-5-5' }}
           GATE_EVENT_ACTION: ${{ github.event.action }}
           GATE_EVENT_LABEL: ${{ github.event.label.name }}
           GATE_EVENT_SENDER: ${{ github.event.sender.login }}
+          GATE_EVENT_BASE: ${{ github.event.pull_request.base.ref }}
+          # The head before this push. The gate's last state may sit on that commit.
+          GATE_EVENT_BEFORE: ${{ github.event.before }}
+          GATE_EVENT_STATE: ${{ github.event.pull_request.state }}
+          GATE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GATE_RUN_ATTEMPT: ${{ github.run_attempt }}
           GATE_REPO_OWNER: ${{ github.repository_owner }}
           GATE_STATE: ${{ runner.temp }}/agent-gate
         run: .github/agent-gate/run prepare
 
       # 2. The classifier: the base action runs Claude Code on the prompt and nothing else. It gets the
-      #    model token and no GitHub token, and works in an empty folder beside the state folder, not in
+      #    model token and no GitHub token of either kind, and works in an empty folder beside the state folder, not in
       #    it. It may use no tool but the one that carries its answer. It can't fail the job: any way it
       #    ends, finish turns the result into an answer, and anything but a clean answer from a run with
       #    no tools flags the PR. The step runs only when prepare asked for it, and stops after 5 minutes.
@@ -85,12 +135,15 @@ jobs:
 
       # 3. finish judges what the classifier step gave, runs the rules again and applies the outcome.
       #    The job ends with its exit status. A failed prepare has already made the job red, so finish is
-      #    skipped and applies nothing. A cancelled run doesn't comment.
+      #    skipped and applies nothing. When the first step failed, prepare didn't run, so finish is
+      #    skipped too. A cancelled run doesn't comment.
       - name: Finish the gate
         id: gate
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GATE_LABEL_TOKEN: ${{ github.token }}
+          GATE_APP_SLUG: ${{ steps.app.outputs.app-slug }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -99,10 +152,107 @@ jobs:
           GATE_EVENT_ACTION: ${{ github.event.action }}
           GATE_EVENT_LABEL: ${{ github.event.label.name }}
           GATE_EVENT_SENDER: ${{ github.event.sender.login }}
+          GATE_EVENT_BASE: ${{ github.event.pull_request.base.ref }}
           GATE_REPO_OWNER: ${{ github.repository_owner }}
           GATE_STATE: ${{ runner.temp }}/agent-gate
           # What prepare asked, from its step output. The classifier step can't change it, and finish
           # refuses a state that disagrees with it.
+          GATE_CLASSIFY_ASKED: ${{ steps.prepare.outputs.classify }}
+          GATE_CLASSIFIER_OUTCOME: ${{ steps.classify.outcome }}
+          GATE_CLASSIFIER_OUTPUT: ${{ steps.classify.outputs.structured_output }}
+          GATE_CLASSIFIER_LOG: ${{ steps.classify.outputs.execution_file }}
+        run: .github/agent-gate/run finish
+
+  default:
+    name: risk-gate (${{ github.event.repository.default_branch }})
+    # ubuntu-latest when this job runs the gate, else the 1-core ubuntu-slim, where only the first step runs.
+    runs-on: ${{ github.event.pull_request.base.ref == github.event.repository.default_branch && 'ubuntu-latest' || 'ubuntu-slim' }}
+    timeout-minutes: 10
+    environment: agent-verdict
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      # A PR into any other branch is judged by the dev job.
+      - name: Check the PR's base
+        if: github.event.pull_request.base.ref != github.event.repository.default_branch
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          printf 'This PR is into `%s`. Its verdict is under `risk-gate (dev)`.\n' "$BASE"
+          exit 1
+
+      # The same gate steps as the dev job. The comments there say what each does.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/agent-gate
+          persist-credentials: false
+
+      - id: app
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.AGENT_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AGENT_APP_KEY }}
+          permission-checks: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-contents: read
+
+      - name: Prepare the gate
+        id: prepare
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GATE_APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AGENT_AUTOMERGE: ${{ vars.AGENT_AUTOMERGE }}
+          AGENT_GATE_MODEL: ${{ vars.AGENT_GATE_MODEL || 'claude-sonnet-5-5' }}
+          GATE_EVENT_ACTION: ${{ github.event.action }}
+          GATE_EVENT_LABEL: ${{ github.event.label.name }}
+          GATE_EVENT_SENDER: ${{ github.event.sender.login }}
+          GATE_EVENT_BASE: ${{ github.event.pull_request.base.ref }}
+          GATE_EVENT_BEFORE: ${{ github.event.before }}
+          GATE_EVENT_STATE: ${{ github.event.pull_request.state }}
+          GATE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GATE_RUN_ATTEMPT: ${{ github.run_attempt }}
+          GATE_REPO_OWNER: ${{ github.repository_owner }}
+          GATE_STATE: ${{ runner.temp }}/agent-gate
+        run: .github/agent-gate/run prepare
+
+      - name: Ask the classifier
+        id: classify
+        if: steps.prepare.outputs.classify == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: anthropics/claude-code-action/base-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt_file: ${{ runner.temp }}/agent-gate/prompt.txt
+          claude_args: ${{ steps.prepare.outputs.claude_args }}
+        env:
+          CLAUDE_WORKING_DIR: ${{ runner.temp }}/agent-gate-empty
+          CLAUDE_CODE_DISABLE_CLAUDE_MDS: "1"
+
+      - name: Finish the gate
+        id: gate
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GATE_LABEL_TOKEN: ${{ github.token }}
+          GATE_APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          AGENT_AUTOMERGE: ${{ vars.AGENT_AUTOMERGE }}
+          AGENT_GATE_MODEL: ${{ vars.AGENT_GATE_MODEL || 'claude-sonnet-5-5' }}
+          GATE_EVENT_ACTION: ${{ github.event.action }}
+          GATE_EVENT_LABEL: ${{ github.event.label.name }}
+          GATE_EVENT_SENDER: ${{ github.event.sender.login }}
+          GATE_EVENT_BASE: ${{ github.event.pull_request.base.ref }}
+          GATE_REPO_OWNER: ${{ github.repository_owner }}
+          GATE_STATE: ${{ runner.temp }}/agent-gate
           GATE_CLASSIFY_ASKED: ${{ steps.prepare.outputs.classify }}
           GATE_CLASSIFIER_OUTCOME: ${{ steps.classify.outcome }}
           GATE_CLASSIFIER_OUTPUT: ${{ steps.classify.outputs.structured_output }}
