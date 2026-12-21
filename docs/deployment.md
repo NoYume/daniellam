@@ -14,11 +14,11 @@ flowchart LR
 ```
 
 1. Branch from `dev` and push. Workers Builds posts a preview address on the commit.
-2. Open a pull request into `dev`. Three checks must pass:
+2. Open a pull request into `dev`. Three workflows check it, and all of their checks must pass:
    - `test` (`.github/workflows/ci.yml`) runs `bun run check`, `bun run test`, `bun run e2e` and `bunx lhci autorun`.
-   - `review` (`.github/workflows/review.yml`) has Claude review the diff and post its findings as inline threads.
+   - `review` (`.github/workflows/review.yml`) has Claude review the diff by the rules in `REVIEW.md` on `main`. GitHub runs the workflow from `main`, so a pull request can't change its own review. Each Important finding gets an inline thread, and the app `code-review-penguin` reports the result as a second check, `review verdict`.
    - `risk-gate` (`.github/workflows/risk-gate.yml`) holds a flagged pull request until the owner signs off, with `/signoff-agent-pr <n>` in Claude Code or the `approved` label on GitHub.
-3. Resolve every review thread. The `dev` ruleset requires it.
+3. Fix each finding, or reply in its thread with a reason. A push starts the next review, and after a reply with no push you rerun it with `gh run rerun <id>`. The review resolves the threads it closes, and the `dev` ruleset requires every thread resolved.
 4. Merge with rebase. `dev` accepts only rebase merges, and auto-merge (`gh pr merge <n> --auto --rebase`) waits for the checks.
 5. Daniel merges `dev` into `main`. Workers Builds then deploys production.
 
